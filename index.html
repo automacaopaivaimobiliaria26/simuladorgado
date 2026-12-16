@@ -205,7 +205,7 @@ button, .filebtn { min-height:40px; }
     <h2>Premissas editáveis</h2>
     <p class="muted">Altere os campos. Os cálculos são atualizados automaticamente e as alterações ficam salvas neste navegador.</p>
     <div id="fields" class="fields"></div>
-    <div class="note">Tributação é uma provisão parametrizada, não parecer fiscal. A alíquota efetiva do Simples depende da segregação correta da receita, RBT12, atividade/CNAE e regras aplicáveis. Confirme com a contabilidade antes de usar como valor definitivo.</div>
+ <div class="note">Tributação é uma provisão parametrizada, não parecer fiscal. Informe manualmente a alíquota efetiva estimada do Simples; o RBT12 é apenas informativo e não calcula essa alíquota. Segregação da receita, atividade/CNAE e regras aplicáveis devem ser confirmadas com a contabilidade.</div>
    </div>
    <div class="section"><h2>Custos por animal e custos gerais</h2><div class="tablewrap"><table id="costTable"></table></div></div>
   </section>
@@ -220,8 +220,8 @@ button, .filebtn { min-height:40px; }
   </section>
   <section id="fluxo" class="main-section">
    <div class="section">
-    <h2>DRE projetada mensal e acumulada</h2>
-    <p class="muted">Demonstrativo gerencial mês a mês: vacinas e medicamentos em dois desembolsos (meses 1 e 10), mão de obra e outros custos rateados ao longo do ciclo. A última coluna totaliza o período.</p>
+    <h2>DRE projetada mensal e total do ciclo</h2>
+    <p class="muted">Demonstrativo gerencial mês a mês: vacinas e medicamentos em dois desembolsos (meses 1 e 10; se o ciclo durar menos de 10 meses, a segunda parcela fica no mês final), mão de obra e outros custos rateados ao longo do ciclo. A última coluna totaliza o período.</p>
     <div class="grid" id="dreKpis"></div>
     <div class="tablewrap"><table id="dreTable"></table></div>
     <div class="note">DRE gerencial simplificada, não demonstração contábil/fiscal. Simples Nacional e FUNDEINFRA são apresentados como deduções estimadas sobre a receita bruta. Valide o enquadramento tributário e o reconhecimento contábil com seu contador.</div>
@@ -240,12 +240,12 @@ button, .filebtn { min-height:40px; }
 <div class="note">A meta de 375 kg é peso vivo. Arroba de carcaça e peso vivo não são equivalentes. A conversão para arrobas de carcaça depende do rendimento efetivo no abate.</div>
 </section>
 <section id="cenarios" class="panel">
-<div class="section"><h2>Cenários de sensibilidade</h2><p class="muted">Os cenários alteram preço de venda, custo alimentar e GMD em relação à premissa-base. Não substituem cotações ou avaliação zootécnica.</p><div class="tablewrap"><table id="scenarioTable"></table></div></div>
+<div class="section"><h2>Cenários de sensibilidade</h2><p class="muted">Os cenários alteram preço de venda, custos operacionais e GMD em relação à premissa-base. Não substituem cotações ou avaliação zootécnica.</p><div class="tablewrap"><table id="scenarioTable"></table></div><p id="scenarioNote" class="muted"></p></div>
 <div class="section"><h2>Premissas dos cenários</h2><div class="fields" id="scenarioFields"></div></div>
 </section>
 <section id="metodologia" class="panel">
 <div class="section"><h2>Regras de cálculo e limitações</h2><ul>
-<li>Quantidade de animais é informada manualmente pelo usuário.</li>
+<li>Quantidade de animais é informada manualmente e arredondada para um número inteiro não negativo.</li>
 <li>Mortalidade é aplicada como expectativa matemática: animais vendidos = quantidade inicial × (1 − mortalidade). Para execução real, a quantidade deve ser inteira.</li>
 <li>Receita = animais vendidos esperados × preço fixo por cabeça.</li>
 <li>Custos por animal são multiplicados pela quantidade inicialmente adquirida, salvo combustível, que é custo geral.</li>
@@ -253,8 +253,8 @@ button, .filebtn { min-height:40px; }
 <li>Imposto estimado: receita bruta × alíquota efetiva informada + FUNDEINFRA parametrizado.</li>
 <li>O custo de oportunidade usa a taxa anual informada e o prazo do ciclo, aplicado ao capital inicial informado; não representa uma TIR dos fluxos efetivos.</li>
 <li>ROI operacional = resultado operacional ÷ desembolso total estimado (aquisição + custos operacionais). Não é calculada TIR nesta versão.</li>
-<li>A DRE gerencial reconhece o CMV no mês da venda; aluguel e frete no encerramento; proteinado, mão de obra, outros custos e combustível rateados mensalmente; vacinas em duas parcelas, nos meses 1 e 10.</li>
-<li>Renda fixa é comparada com o capital inicial e aportes nos mesmos momentos aproximados.</li>
+<li>A DRE gerencial reconhece o CMV no mês da venda; aluguel e frete no encerramento; proteinado, mão de obra, outros custos e combustível rateados mensalmente; vacinas em duas parcelas, no mês 1 e no mês 10 ou, em ciclos menores, no mês final.</li>
+<li>A comparação com renda fixa usa apenas o capital inicial durante o prazo do ciclo. Não simula aportes adicionais nem datas de fluxo equivalentes.</li>
 <li>O modelo não calcula crédito tributário, ICMS fora da hipótese informada, encargos não incluídos, variação de preço, rendimento de carcaça no preço fixo por cabeça ou valor residual.</li>
 </ul><div class="note">Importante: o enquadramento no Simples Nacional para a atividade efetiva e a eventual incidência de FUNDEINFRA devem ser validados com contador e frigorífico em Goiás. O simulador mantém as alíquotas editáveis para evitar tratar estimativas como certeza jurídica.</div></div>
 </section>
@@ -264,40 +264,43 @@ button, .filebtn { min-height:40px; }
 const DEFAULTS = {"capital": 100000, "quantidade": 24, "precoCompra": 2700, "pesoInicial": 180, "idadeInicial": 12, "dias": 400, "precoVenda": 4600, "pesoFinal": 375, "mortalidade": 1, "gmdMeta": 0.488, "aluguel": 800, "proteinado": 242.67, "vacinas": 70, "maoObra": 100, "frete": 150, "outros": 50, "combustivel": 200, "taxaRF": 15, "custoOportunidade": 15, "simples": 9.935, "fundeinfra": 0.5, "rbt12": 2000000, "otPreco": 10, "otCusto": -5, "otGmd": 10, "pesPreco": -10, "pesCusto": 10, "pesGmd": -10};
 let p = structuredClone(DEFAULTS);
 const fields = [
-['capital','Capital inicial (R$)','money'],['quantidade','Quantidade de animais','int'],['precoCompra','Preço de compra por animal (R$)','money'],['pesoInicial','Peso inicial (kg vivo)','num'],['idadeInicial','Idade inicial (meses)','num'],['dias','Duração do ciclo (dias)','int'],['precoVenda','Preço de venda por animal (R$)','money'],['pesoFinal','Peso final desejado (kg vivo)','num'],['mortalidade','Mortalidade no ciclo (%)','pct'],['gmdMeta','GMD de referência (kg/dia)','num'],['aluguel','Aluguel do pasto por animal/ciclo (R$)','money'],['proteinado','Proteinado + sal por animal/ciclo (R$)','money'],['vacinas','Vacinas e medicamentos por animal/ciclo (R$)','money'],['maoObra','Mão de obra por animal/ciclo (R$)','money'],['frete','Frete e comercialização por animal (R$)','money'],['outros','Outros custos por animal/ciclo (R$)','money'],['combustivel','Combustível mensal (R$)','money'],['taxaRF','Renda fixa efetiva anual (%)','pct'],['custoOportunidade','Custo de oportunidade anual (%)','pct'],['simples','Alíquota efetiva estimada do Simples (%)','pct'],['fundeinfra','FUNDEINFRA estimado (%)','pct'],['rbt12','Faturamento RBT12 (R$)','money'],['otPreco','Cenário otimista: variação venda (%)','pct'],['otCusto','Cenário otimista: variação custos (%)','pct'],['otGmd','Cenário otimista: variação GMD (%)','pct'],['pesPreco','Cenário pessimista: variação venda (%)','pct'],['pesCusto','Cenário pessimista: variação custos (%)','pct'],['pesGmd','Cenário pessimista: variação GMD (%)','pct']
+['capital','Capital inicial (R$)','money'],['quantidade','Quantidade de animais','int'],['precoCompra','Preço de compra por animal (R$)','money'],['pesoInicial','Peso inicial (kg vivo)','num'],['idadeInicial','Idade inicial (meses)','num'],['dias','Duração do ciclo (dias)','int'],['precoVenda','Preço de venda por animal (R$)','money'],['pesoFinal','Peso final desejado (kg vivo)','num'],['mortalidade','Mortalidade no ciclo (%)','pct'],['gmdMeta','GMD de referência (kg/dia)','num'],['aluguel','Aluguel do pasto por animal/ciclo (R$)','money'],['proteinado','Proteinado + sal por animal/ciclo (R$)','money'],['vacinas','Vacinas e medicamentos por animal/ciclo (R$)','money'],['maoObra','Mão de obra por animal/ciclo (R$)','money'],['frete','Frete e comercialização por animal (R$)','money'],['outros','Outros custos por animal/ciclo (R$)','money'],['combustivel','Combustível mensal (R$)','money'],['taxaRF','Renda fixa efetiva anual (%)','pct'],['custoOportunidade','Custo de oportunidade anual (%)','pct'],['simples','Alíquota efetiva estimada do Simples (%)','pct'],['fundeinfra','FUNDEINFRA estimado (%)','pct'],['rbt12','RBT12 informativo (R$; não calcula alíquota)','money'],['otPreco','Cenário otimista: variação venda (%)','pct'],['otCusto','Cenário otimista: variação custos (%)','pct'],['otGmd','Cenário otimista: variação GMD (%)','pct'],['pesPreco','Cenário pessimista: variação venda (%)','pct'],['pesCusto','Cenário pessimista: variação custos (%)','pct'],['pesGmd','Cenário pessimista: variação GMD (%)','pct']
 ];
 const fmt = n => (Number(n)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const num = n => (Number(n)||0).toLocaleString('pt-BR',{maximumFractionDigits:2});
 const pct = n => (Number(n)||0).toLocaleString('pt-BR',{style:'percent',maximumFractionDigits:2});
-const val = id => Number(p[id])||0;
-
-const fmtClass = n => `<span class="${Number(n)<0?'negative-value':''}">${fmt(n)}</span>`;
-const numClass = n => `<span class="${Number(n)<0?'negative-value':''}">${num(n)}</span>`;
+const val = id => {const n=Number(p[id]);return Number.isFinite(n)?n:0};
+const isNegative = n => Number.isFinite(Number(n)) && Number(n)<0;
+const valueClass = (n,formatter,suffix='') => `<span class="${isNegative(n)?'negative-value':''}">${formatter(n)}${suffix}</span>`;
+const fmtClass = n => valueClass(n,fmt);
+const numClass = n => valueClass(n,num);
+const pctClass = n => valueClass(n,pct);
 
 function save(){localStorage.setItem('gadoSimulatorPremissas',JSON.stringify(p));document.getElementById('saveStatus').textContent='Salvo automaticamente neste navegador · '+new Date().toLocaleString('pt-BR')}
-function load(){try{const s=localStorage.getItem('gadoSimulatorPremissas');if(s)p={...DEFAULTS,...JSON.parse(s)}}catch(e){}}
+function load(){try{const s=localStorage.getItem('gadoSimulatorPremissas');if(s){const saved=JSON.parse(s);p={...DEFAULTS};for(const id of Object.keys(DEFAULTS)){const n=Number(saved?.[id]);if(Number.isFinite(n))p[id]=n}}}catch(e){p={...DEFAULTS}}}
 function calc(over={}) {
  const x={...p,...over};
- const q=Math.max(0,Number(x.quantidade)||0);
- const days=Math.max(1,Math.round(Number(x.dias)||1));
- const mortality=Math.min(100,Math.max(0,Number(x.mortalidade)||0));
+ const n=id=>{const v=Number(x[id]);return Number.isFinite(v)?v:0};
+ const q=Math.max(0,Math.round(n('quantidade')));
+ const days=Math.max(1,Math.round(n('dias')));
+ const mortality=Math.min(100,Math.max(0,n('mortalidade')));
  const surv=q*(1-mortality/100);
- const perAnimal=(Number(x.aluguel)||0)+(Number(x.proteinado)||0)+(Number(x.vacinas)||0)+(Number(x.maoObra)||0)+(Number(x.frete)||0)+(Number(x.outros)||0);
- const fuel=(Number(x.combustivel)||0)*days/30;
- const purchase=q*(Number(x.precoCompra)||0);
+ const perAnimal=n('aluguel')+n('proteinado')+n('vacinas')+n('maoObra')+n('frete')+n('outros');
+ const fuel=n('combustivel')*days/30;
+ const purchase=q*n('precoCompra');
  const operatingCosts=q*perAnimal+fuel;
- const revenue=surv*(Number(x.precoVenda)||0);
- const simples=revenue*(Number(x.simples)||0)/100;
- const fundeinfra=revenue*(Number(x.fundeinfra)||0)/100;
+ const revenue=surv*n('precoVenda');
+ const simples=revenue*n('simples')/100;
+ const fundeinfra=revenue*n('fundeinfra')/100;
  const tax=simples+fundeinfra;
  const netRevenue=revenue-tax;
  const operatingResult=netRevenue-purchase-operatingCosts;
  const totalInvested=purchase+operatingCosts;
- const opportunity=(Number(x.capital)||0)*(Math.pow(1+(Number(x.custoOportunidade)||0)/100,days/365)-1);
+ const opportunity=n('capital')*(Math.pow(1+Math.max(-100,n('custoOportunidade'))/100,days/365)-1);
  const economicResult=operatingResult-opportunity;
- const roi=totalInvested?operatingResult/totalInvested:0;
- const gmd=(Number(x.pesoFinal)-Number(x.pesoInicial))/days;
- return {q,surv,days,perAnimal,fuel,purchase,operatingCosts,op:operatingCosts,revenue,simples,fundeinfra,tax,netRevenue,gross:operatingResult,totalInvested,opp:opportunity,net:economicResult,roi,gmd,perHead:perAnimal+fuel/(q||1),saleHead:Number(x.precoVenda)||0};
+ const roi=totalInvested>0?operatingResult/totalInvested:0;
+ const gmd=(n('pesoFinal')-n('pesoInicial'))/days;
+ return {q,surv,days,perAnimal,fuel,purchase,operatingCosts,op:operatingCosts,revenue,simples,fundeinfra,tax,netRevenue,gross:operatingResult,totalInvested,opp:opportunity,net:economicResult,roi,gmd,perHead:perAnimal+fuel/(q||1),saleHead:n('precoVenda')};
 }
 function renderFields(){
  const root=document.getElementById('fields');root.innerHTML='';
@@ -320,8 +323,9 @@ function renderFields(){
   ids.forEach(id=>{
    const [fieldId,label,type]=byId[id];let v=p[fieldId];
    let step=type==='int'?'1':'0.01';
+   const limits=fieldId==='mortalidade'?' min="0" max="100"':(['taxaRF','custoOportunidade'].includes(fieldId)?' min="-100"':(fieldId.startsWith('ot')||fieldId.startsWith('pes')?' min="-100"':(fieldId==='dias'?' min="1"':' min="0"')));
    const d=document.createElement('div');d.className='field';
-   d.innerHTML=`<label for="${fieldId}">${label}</label><input id="${fieldId}" type="number" step="${step}" value="${v}">`;
+   d.innerHTML=`<label for="${fieldId}">${label}</label><input id="${fieldId}" type="number" step="${step}"${limits} value="${v}">`;
    d.querySelector('input').addEventListener('input',e=>{p[fieldId]=Number(e.target.value);save();render()});
    group.appendChild(d);
   });
@@ -330,35 +334,55 @@ function renderFields(){
 }
 
 function render(){
- const c=calc(), sold=c.surv, cash=c.purchase+c.op, final=c.revenue-c.tax;
- const cards=[['Capital inicial',fmt(p.capital),'Capital disponível informado'],['Animais adquiridos',num(c.q),'Quantidade definida manualmente'],['Receita bruta estimada',fmt(c.revenue),'Venda fixa por cabeça'],['Resultado operacional',fmt(c.gross),'Antes do custo de oportunidade'],['Resultado após oportunidade',fmt(c.net),'Após custo de oportunidade estimado'],['ROI operacional',pct(c.roi),'Resultado operacional ÷ desembolso total estimado'],['Aporte adicional estimado',fmt(Math.max(0,cash-p.capital)),'Necessidade bruta estimada'],['Animais vendidos (esperado)',num(sold),'Após mortalidade matemática']];
- document.getElementById('kpis').innerHTML=cards.map(a=>`<div class="card kpi"><div class="label">${a[0]}</div><div class="value">${(String(a[1]).startsWith('-')?`<span class="negative-value">${a[1]}</span>`:a[1])}</div><div class="sub">${a[2]}</div></div>`).join('');
+ const c=calc(), capital=val('capital'), cash=c.totalInvested, final=c.netRevenue;
+ renderCostTable();
+ const cards=[
+  ['Capital inicial',fmtClass(capital),'Capital disponível informado'],
+  ['Animais adquiridos',numClass(c.q),'Quantidade inteira definida manualmente'],
+  ['Receita bruta estimada',fmtClass(c.revenue),'Venda fixa por cabeça'],
+  ['Resultado operacional',fmtClass(c.gross),'Após tributos e custos operacionais'],
+  ['Resultado econômico',fmtClass(c.net),'Após custo de oportunidade'],
+  ['ROI operacional',pctClass(c.roi),'Resultado operacional ÷ desembolso total estimado'],
+  ['Aporte adicional estimado',fmtClass(Math.max(0,cash-capital)),'Necessidade total estimada menos capital inicial'],
+  ['Animais vendidos (esperado)',numClass(c.surv),'Após mortalidade matemática']
+ ];
+ document.getElementById('kpis').innerHTML=cards.map(a=>`<div class="card kpi"><div class="label">${a[0]}</div><div class="value">${a[1]}</div><div class="sub">${a[2]}</div></div>`).join('');
  document.getElementById('summary').innerHTML=`<div class="tablewrap"><table><tbody>
- <tr><td>Compra dos animais</td><td class="num">${fmtClass(c.purchase)}</td></tr><tr><td>Custos operacionais totais (inclui combustível)</td><td class="num">${fmtClass(c.op)}</td></tr><tr><td>Tributos estimados</td><td class="num">${fmtClass(c.tax)}</td></tr><tr><td>Receita líquida após tributos</td><td class="num">${fmtClass(final)}</td></tr><tr><td>Resultado operacional</td><td class="num">${fmtClass(c.gross)}</td></tr><tr><td>Custo de oportunidade estimado</td><td class="num">${fmtClass(c.opp)}</td></tr><tr><th>Resultado econômico estimado</th><th class="num">${fmt(c.net)}</th></tr></tbody></table></div>`;
- const rf=p.capital*Math.pow(1+p.taxaRF/100,p.dias/365);
- document.getElementById('comparison').innerHTML=`<div class="grid"><div class="card kpi"><div class="label">Valor futuro renda fixa</div><div class="value">${fmt(rf)}</div><div class="sub">Capital inicial, sem aportes</div></div><div class="card kpi"><div class="label">Capital + resultado pecuário</div><div class="value">${fmt(p.capital+c.gross)}</div><div class="sub">Resultado operacional antes do custo de oportunidade</div></div><div class="card kpi"><div class="label">Diferença nominal</div><div class="value">${fmtClass(p.capital+c.gross-rf)}</div><div class="sub">Comparação simplificada, sem aportes adicionais</div></div><div class="card kpi"><div class="label">Taxa de referência</div><div class="value">${pct(p.taxaRF/100)}</div><div class="sub">Editável nas premissas</div></div></div><div class="note">Comparação preliminar: a renda fixa considera apenas o capital inicial. O comparativo com aportes e datas equivalentes será detalhado no fluxo financeiro conforme o cronograma simplificado.</div>`;
- const items=[['Compra',c.purchase],['Aluguel',c.q*p.aluguel],['Proteinado',c.q*p.proteinado],['Vacinas/medicamentos',c.q*p.vacinas],['Mão de obra',c.q*p.maoObra],['Frete/comercialização',c.q*p.frete],['Outros',c.q*p.outros],['Combustível',c.fuel],['Tributos',c.tax]];
- const max=Math.max(...items.map(i=>i[1]),1);document.getElementById('costs').innerHTML=items.map(i=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span>${i[0]}</span><b>${fmtClass(i[1])}</b></div><div class="bar"><span style="width:${i[1]/max*100}%"></span></div></div>`).join('');
- document.getElementById('zooKpis').innerHTML=[['GMD necessário',num(c.gmd)+' kg/dia'],['Ganho total',num(p.pesoFinal-p.pesoInicial)+' kg'],['Peso final',num(p.pesoFinal)+' kg'],['Idade final estimada',num(p.idadeInicial+p.dias/30.4375)+' meses']].map(a=>`<div class="card kpi"><div class="label">${a[0]}</div><div class="value">${a[1]}</div></div>`).join('');
- document.getElementById('zooDetails').innerHTML=`<div class="tablewrap"><table><tbody><tr><td>Peso vivo inicial</td><td class="num">${num(p.pesoInicial)} kg</td></tr><tr><td>Peso vivo final desejado</td><td class="num">${num(p.pesoFinal)} kg</td></tr><tr><td>Ganho necessário</td><td class="num">${num(p.pesoFinal-p.pesoInicial)} kg</td></tr><tr><td>GMD necessário</td><td class="num">${num(c.gmd)} kg/dia (${num(c.gmd*1000)} g/dia)</td></tr><tr><td>Arrobas vivas (375 kg ÷ 15)</td><td class="num">${num(p.pesoFinal/15)} @</td></tr></tbody></table></div>`;
+ <tr><td>Compra dos animais</td><td class="num">${fmtClass(c.purchase)}</td></tr><tr><td>Custos operacionais totais (inclui combustível)</td><td class="num">${fmtClass(c.operatingCosts)}</td></tr><tr><td>Tributos estimados</td><td class="num">${fmtClass(c.tax)}</td></tr><tr><td>Receita líquida após tributos</td><td class="num">${fmtClass(final)}</td></tr><tr><td>Resultado operacional</td><td class="num">${fmtClass(c.gross)}</td></tr><tr><th>Resultado econômico estimado</th><th class="num">${fmtClass(c.net)}</th></tr></tbody></table></div>`;
+ const rfRate=Math.max(-100,val('taxaRF'));
+ const rf=capital*Math.pow(1+rfRate/100,c.days/365);
+ const cattleTotal=capital+c.gross;
+ document.getElementById('comparison').innerHTML=`<div class="grid"><div class="card kpi"><div class="label">Valor futuro renda fixa</div><div class="value">${fmtClass(rf)}</div><div class="sub">Capital inicial por ${c.days} dias, sem aportes</div></div><div class="card kpi"><div class="label">Capital + resultado pecuário</div><div class="value">${fmtClass(cattleTotal)}</div><div class="sub">Resultado operacional antes do custo de oportunidade</div></div><div class="card kpi"><div class="label">Diferença nominal</div><div class="value">${fmtClass(cattleTotal-rf)}</div><div class="sub">Pecuária menos renda fixa</div></div><div class="card kpi"><div class="label">Taxa de referência</div><div class="value">${pctClass(rfRate/100)}</div><div class="sub">Editável nas premissas</div></div></div><div class="note">Comparação simplificada: usa apenas o capital inicial e não incorpora aportes adicionais durante o ciclo. O resultado pecuário é operacional, antes do custo de oportunidade.</div>`;
+ const items=[['Compra',c.purchase],['Aluguel',c.q*val('aluguel')],['Proteinado',c.q*val('proteinado')],['Vacinas/medicamentos',c.q*val('vacinas')],['Mão de obra',c.q*val('maoObra')],['Frete/comercialização',c.q*val('frete')],['Outros',c.q*val('outros')],['Combustível',c.fuel],['Tributos',c.tax]];
+ const max=Math.max(...items.map(i=>Math.max(0,i[1])),1);document.getElementById('costs').innerHTML=items.map(i=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span>${i[0]}</span><b>${fmtClass(i[1])}</b></div><div class="bar"><span style="width:${Math.max(0,i[1])/max*100}%"></span></div></div>`).join('');
+ const weightGain=val('pesoFinal')-val('pesoInicial'), gmdReference=val('gmdMeta'), gmdGap=c.gmd-gmdReference;
+ document.getElementById('zooKpis').innerHTML=[
+  ['GMD necessário',valueClass(c.gmd,num,' kg/dia'),'Ritmo exigido para atingir o peso final'],
+  ['GMD de referência',valueClass(gmdReference,num,' kg/dia'),'Premissa de referência informada'],
+  ['Diferença: necessário − referência',valueClass(gmdGap,num,' kg/dia'),gmdGap>0?'O necessário supera a referência':'O necessário está dentro da referência'],
+  ['Ganho total',valueClass(weightGain,num,' kg'),'Peso final menos peso inicial'],
+  ['Peso final desejado',valueClass(val('pesoFinal'),num,' kg'),'Peso vivo'],
+  ['Idade final estimada',valueClass(val('idadeInicial')+c.days/30.4375,num,' meses'),'Idade inicial mais duração do ciclo']
+ ].map(a=>`<div class="card kpi"><div class="label">${a[0]}</div><div class="value">${a[1]}</div><div class="sub">${a[2]}</div></div>`).join('');
+ document.getElementById('zooDetails').innerHTML=`<div class="tablewrap"><table><tbody><tr><td>Peso vivo inicial</td><td class="num">${valueClass(val('pesoInicial'),num,' kg')}</td></tr><tr><td>Peso vivo final desejado</td><td class="num">${valueClass(val('pesoFinal'),num,' kg')}</td></tr><tr><td>Ganho necessário</td><td class="num">${valueClass(weightGain,num,' kg')}</td></tr><tr><td>GMD necessário</td><td class="num">${valueClass(c.gmd,num,` kg/dia (${num(c.gmd*1000)} g/dia)`)}</td></tr><tr><td>Arrobas vivas estimadas (peso vivo ÷ 15)</td><td class="num">${valueClass(val('pesoFinal')/15,num,' @')}</td></tr></tbody></table></div>`;
  renderDRE(c);renderScenarios();
 }
 function buildDREData(c){
- const months=Math.ceil(c.days/30), q=c.q;
+ const months=Math.max(1,Math.ceil(c.days/30)), q=c.q;
  const labels=Array.from({length:months},(_,i)=>`M${i+1}`);
  const data=labels.map((label,i)=>{
   const days=Math.max(0,Math.min(30,c.days-i*30)), last=i===months-1;
   const receita=last?c.revenue:0;
   const simples=last?c.simples:0, fundeinfra=last?c.fundeinfra:0;
   const compra=last?c.purchase:0; // CMV reconhecido no mês da venda
-  const pasto=last?q*(Number(p.aluguel)||0):0;
-  const alimentacao=q*(Number(p.proteinado)||0)*days/c.days;
+  const pasto=last?q*val('aluguel'):0;
+  const alimentacao=q*val('proteinado')*days/c.days;
   const vaccineMonth2=Math.min(9,months-1);
-  const sanidade=(i===0 || i===vaccineMonth2)?q*(Number(p.vacinas)||0)/2:0;
-  const maoObra=q*(Number(p.maoObra)||0)*days/c.days;
-  const comercializacao=last?q*(Number(p.frete)||0):0;
-  const outros=q*(Number(p.outros)||0)*days/c.days;
-  const combustivel=(Number(p.combustivel)||0)*days/30;
+  const sanidade=(i===0?q*val('vacinas')/2:0)+(i===vaccineMonth2?q*val('vacinas')/2:0);
+  const maoObra=q*val('maoObra')*days/c.days;
+  const comercializacao=last?q*val('frete'):0;
+  const outros=q*val('outros')*days/c.days;
+  const combustivel=val('combustivel')*days/30;
   const oportunidade=c.opp*days/c.days;
   const receitaLiquida=receita-simples-fundeinfra;
   const custosOperacionais=compra+pasto+alimentacao+sanidade+maoObra+comercializacao+outros+combustivel;
@@ -375,7 +399,9 @@ function buildDREData(c){
   custos:Math.abs(total.custosOperacionais-(c.purchase+c.operatingCosts))<0.01,
   resultado:Math.abs(total.resultadoOperacional-c.gross)<0.01,
   oportunidade:Math.abs(total.oportunidade-c.opp)<0.01,
-  resultadoEconomico:Math.abs(total.resultadoEconomico-c.net)<0.01
+  resultadoEconomico:Math.abs(total.resultadoEconomico-c.net)<0.01,
+  totalInvestido:Math.abs(c.totalInvested-(c.purchase+c.operatingCosts))<0.01,
+  resultadoPrincipal:Math.abs(c.net-(c.netRevenue-c.purchase-c.operatingCosts-c.opp))<0.01
  };
  return {labels,data,total,checks};
 }
@@ -394,7 +420,7 @@ function renderDRE(c){
   ['(-) Frete e comercialização','comercializacao','normal',-1],
   ['(-) Outros custos por animal','outros','normal',-1],
   ['(-) Combustível','combustivel','normal',-1],
-  ['(=) RESULTADO OPERACIONAL / EBITDA GERENCIAL','resultadoOperacional','subtotal'],
+  ['(=) RESULTADO OPERACIONAL','resultadoOperacional','subtotal'],
   ['(-) Custo de oportunidade do capital','oportunidade','normal',-1],
   ['(=) RESULTADO ECONÔMICO ESTIMADO','resultadoEconomico','total']
  ];
@@ -406,13 +432,13 @@ function renderDRE(c){
  document.getElementById('dreTable').innerHTML=header+'<tbody>'+body+'</tbody>';
  const margem=total.receitaLiquida?total.resultadoOperacional/total.receitaLiquida:0;
  document.getElementById('dreKpis').innerHTML=[
-  ['Receita líquida',fmt(total.receitaLiquida),'Total do ciclo'],
-  ['Resultado operacional',fmt(total.resultadoOperacional),'Antes do custo de oportunidade'],
-  ['Margem operacional',pct(margem),'Resultado operacional ÷ receita líquida'],
-  ['Resultado econômico',fmt(total.resultadoEconomico),'Após custo de oportunidade']
+  ['Receita líquida',fmtClass(total.receitaLiquida),'Total do ciclo'],
+  ['Resultado operacional',fmtClass(total.resultadoOperacional),'Antes do custo de oportunidade'],
+  ['Margem operacional',pctClass(margem),'Resultado operacional ÷ receita líquida'],
+  ['Resultado econômico',fmtClass(total.resultadoEconomico),'Após custo de oportunidade']
  ].map(a=>`<div class="card kpi"><div class="label">${a[0]}</div><div class="value">${a[1]}</div><div class="sub">${a[2]}</div></div>`).join('');
- const desembolso=c.purchase+c.operatingCosts;
- document.getElementById('funding').innerHTML=`<p>Necessidade total de recursos estimada para o ciclo: <b>${fmt(desembolso)}</b>.</p><p>Capital inicial informado: <b>${fmt(p.capital)}</b>.</p><p>Complemento de capital estimado: <b>${fmt(Math.max(0,desembolso-p.capital))}</b>.</p><div class="note">Reconciliação DRE: ${Object.values(checks).every(Boolean)?'todos os totalizadores conciliados com o cálculo principal.':'atenção: foi identificada diferença entre totalizadores.'} O CMV é reconhecido no mês da venda; o valor de compra é desembolsado no início do ciclo. O capital adicional acima é uma necessidade total simplificada, não um cálculo de pico de capital de giro.</div>`;
+ const desembolso=c.totalInvested;
+ document.getElementById('funding').innerHTML=`<p>Necessidade total de recursos estimada para o ciclo: <b>${fmtClass(desembolso)}</b>.</p><p>Capital inicial informado: <b>${fmtClass(val('capital'))}</b>.</p><p>Complemento de capital estimado: <b>${fmtClass(Math.max(0,desembolso-val('capital')))}</b>.</p><div class="note">Reconciliação DRE: ${Object.values(checks).every(Boolean)?'todos os totalizadores conciliados com o cálculo principal.':'atenção: foi identificada diferença entre totalizadores.'} O CMV é reconhecido na venda; o custo de aquisição é desembolsado no início. A necessidade é total e simplificada, não representa o pico de capital de giro.</div>`;
 }
 function renderScenarios(){
  const scenarios=[
@@ -421,20 +447,25 @@ function renderScenarios(){
   ['Otimista',p.otPreco,p.otCusto,p.otGmd]
  ];
  const rows=scenarios.map(s=>{
-  const price=p.precoVenda*(1+s[1]/100);
-  const revenue=p.quantidade*(1-p.mortalidade/100)*price;
-  const purchase=p.quantidade*p.precoCompra;
-  const baseCosts=(p.aluguel+p.proteinado+p.vacinas+p.maoObra+p.frete+p.outros)*p.quantidade+p.combustivel*p.dias/30;
-  const costs=baseCosts*(1+s[2]/100);
-  const tax=revenue*(p.simples+p.fundeinfra)/100;
-  const operatingResult=revenue-tax-purchase-costs;
-  const gmd=((p.pesoFinal-p.pesoInicial)/Math.max(1,p.dias))*(1+s[3]/100);
-  const economicResult=operatingResult-calc().opp;
-  return [s[0],price,revenue,costs,tax,operatingResult,economicResult,gmd];
+  const costFactor=1+s[2]/100;
+  const sc=calc({
+   precoVenda:val('precoVenda')*(1+s[1]/100),
+   aluguel:val('aluguel')*costFactor,
+   proteinado:val('proteinado')*costFactor,
+   vacinas:val('vacinas')*costFactor,
+   maoObra:val('maoObra')*costFactor,
+   frete:val('frete')*costFactor,
+   outros:val('outros')*costFactor,
+   combustivel:val('combustivel')*costFactor
+  });
+  return [s[0],sc.saleHead,sc.revenue,sc.operatingCosts,sc.tax,sc.gross,sc.net,sc.gmd*(1+s[3]/100)];
  });
- document.getElementById('scenarioTable').innerHTML='<thead><tr><th>Cenário</th><th class="num">Venda/cabeça</th><th class="num">Receita bruta</th><th class="num">Custos operacionais</th><th class="num">Tributos</th><th class="num">Resultado operacional</th><th class="num">Resultado econômico</th><th class="num">GMD estimado kg/dia</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${r[0]}</td>${r.slice(1).map(v=>`<td class="num">${fmtClass(v)}</td>`).join('')}</tr>`).join('')+'</tbody>';
- document.getElementById('scenarioTable').insertAdjacentHTML('afterend','<p class="muted">A variação de GMD altera o indicador zootécnico, mas não altera o resultado financeiro enquanto o preço de venda permanecer fixo por cabeça. Para refletir o GMD no faturamento, seria necessário modelar o preço por kg ou por arroba.</p>');
- document.getElementById('scenarioFields').innerHTML=fields.filter(f=>f[0].startsWith('ot')||f[0].startsWith('pes')).map(([id,label])=>`<div class="field"><label>${label}</label><input type="number" step=".01" value="${p[id]}" onchange="p['${id}']=Number(this.value);save();render()"></div>`).join('');
+ document.getElementById('scenarioTable').innerHTML='<thead><tr><th>Cenário</th><th class="num">Venda/cabeça</th><th class="num">Receita bruta</th><th class="num">Custos operacionais</th><th class="num">Tributos</th><th class="num">Resultado operacional</th><th class="num">Resultado econômico</th><th class="num">GMD estimado kg/dia</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${r[0]}</td>${r.slice(1,7).map(v=>`<td class="num">${fmtClass(v)}</td>`).join('')}<td class="num">${valueClass(r[7],num,' kg/dia')}</td></tr>`).join('')+'</tbody>';
+ const base=rows[1], main=calc();
+ const baseMatches=Math.abs(base[5]-main.gross)<0.01&&Math.abs(base[6]-main.net)<0.01;
+ const note=document.getElementById('scenarioNote');
+ note.textContent=`A variação de custo incide sobre os custos operacionais e não altera o custo de aquisição. Cenário-base ${baseMatches?'confere com o cálculo principal':'apresenta diferença em relação ao cálculo principal'}. A variação de GMD altera apenas o indicador zootécnico: para afetar a receita, o modelo teria de calcular a venda por kg ou arroba.`;
+ document.getElementById('scenarioFields').innerHTML=fields.filter(f=>f[0].startsWith('ot')||f[0].startsWith('pes')).map(([id,label])=>`<div class="field"><label>${label}</label><input type="number" step=".01" min="-100" value="${val(id)}" onchange="p['${id}']=Number(this.value);save();render()"></div>`).join('');
 }
 function downloadHTML(){
  const clone=document.documentElement.cloneNode(true);
@@ -544,7 +575,7 @@ async function importExcel(event){
 }
 function downloadBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function resetDefaults(){if(confirm('Restaurar todas as premissas iniciais?')){p=structuredClone(DEFAULTS);save();renderAll()}}
-function renderCostTable(){document.getElementById('costTable').innerHTML='<thead><tr><th>Despesa</th><th class="num">Por animal/ciclo</th><th>Pagamento</th></tr></thead><tbody>'+[['Aluguel',p.aluguel,'Dia final'],['Proteinado + sal mineral',p.proteinado,'Mensal'],['Vacinas e medicamentos',p.vacinas,'50% no mês 1 e 50% no mês 10'],['Mão de obra',p.maoObra,'Rateio mensal'],['Frete/comercialização',p.frete,'Dia final'],['Outros custos',p.outros,'Rateio mensal']].map(r=>`<tr><td>${r[0]}</td><td class="num">${fmt(r[1])}</td><td>${r[2]}</td></tr>`).join('')+`<tr><td>Combustível geral</td><td class="num">${fmt(p.combustivel)}/mês</td><td>Mensal</td></tr></tbody>`}
+function renderCostTable(){document.getElementById('costTable').innerHTML='<thead><tr><th>Despesa</th><th class="num">Por animal/ciclo</th><th>Pagamento</th></tr></thead><tbody>'+[['Aluguel',val('aluguel'),'Dia final'],['Proteinado + sal mineral',val('proteinado'),'Rateio mensal'],['Vacinas e medicamentos',val('vacinas'),'50% no mês 1 e 50% no mês 10 ou no mês final se o ciclo for menor'],['Mão de obra',val('maoObra'),'Rateio mensal'],['Frete/comercialização',val('frete'),'Dia final'],['Outros custos',val('outros'),'Rateio mensal']].map(r=>`<tr><td>${r[0]}</td><td class="num">${fmtClass(r[1])}</td><td>${r[2]}</td></tr>`).join('')+`<tr><td>Combustível geral</td><td class="num">${fmtClass(val('combustivel'))}/mês</td><td>Rateio mensal</td></tr></tbody>`}
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.secondary-tabs .tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.tab).classList.add('active')}));
 function renderAll(){renderFields();renderCostTable();render()}
 load();renderAll();
