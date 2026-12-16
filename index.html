@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Investimento em Gado</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#18212f;--muted:#687386;--line:#e4e8ee;--navy:#15283f;--teal:#147d78;--green:#18845b;--red:#c44e52;--amber:#a96b12;--shadow:0 8px 24px rgba(20,35,55,.06)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:linear-gradient(120deg,#12263d,#1c4355);color:#fff;padding:26px max(22px,calc((100vw - 1380px)/2))}
+header h1{margin:0 0 5px;font-size:25px;letter-spacing:-.4px}header p{margin:0;color:#c9d7e2}
+.wrap{max-width:1380px;margin:auto;padding:22px}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:18px}
+button,.filebtn{border:0;border-radius:9px;padding:10px 14px;font-weight:650;cursor:pointer;background:var(--navy);color:white}
+button.secondary,.filebtn.secondary{background:#e8edf2;color:#253449}button.teal{background:var(--teal)}button:hover,.filebtn:hover{filter:brightness(.96)}
+input,select{font:inherit;color:inherit}input[type=number],input[type=text],select{width:100%;border:1px solid #d8dee7;border-radius:7px;padding:8px;background:#fff;min-width:0}
+input:focus,select:focus{outline:2px solid #b9dcd8;border-color:var(--teal)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}.tab{background:#e8edf2;color:#344256}.tab.active{background:var(--navy);color:#fff}
+.panel{display:none}.panel.active{display:block}
+.workspace{display:grid;grid-template-columns:minmax(300px,370px) minmax(0,1fr);gap:16px;align-items:start;margin-bottom:18px}
+.left-column,.right-column{min-width:0}.right-column{display:flex;flex-direction:column;gap:15px}
+.left-column .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.right-column .section{width:100%}.dashboard-heading{text-align:center;margin-bottom:14px}.dashboard-heading h2{margin:0;font-size:19px}.dashboard-heading p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.main-section{display:block!important}.secondary-tabs{margin-top:8px}
+@media(max-width:950px){.workspace{grid-template-columns:1fr}.left-column{order:1}.right-column{order:2}.left-column .fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){.workspace{gap:10px}.left-column .fields{grid-template-columns:1fr 1fr}}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.card,.section{background:var(--card);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow)}
+.kpi{padding:16px}.kpi .label{color:var(--muted);font-size:12px}.kpi .value{font-size:23px;font-weight:750;margin-top:5px;letter-spacing:-.5px}.kpi .sub{font-size:11px;color:var(--muted);margin-top:3px}
+.section{padding:18px;margin-bottom:15px}.section h2{font-size:16px;margin:0 0 14px}.section h3{font-size:14px;margin:18px 0 9px}
+.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}.field small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;color:#536174;background:#f5f7fa;font-weight:700}th,td{padding:10px 9px;border-bottom:1px solid var(--line)}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:9px}
+.note{padding:12px 14px;border-radius:9px;background:#fff8e9;border:1px solid #f1dfb7;color:#76521a;font-size:12px;margin:12px 0}
+.info{padding:12px 14px;border-radius:9px;background:#edf6f5;border:1px solid #cfe5e2;color:#245c58;font-size:12px;margin:12px 0}
+.status{font-size:11px;color:#d9e8e8;margin-top:8px}.muted{color:var(--muted)}.positive{color:var(--green)}.negative{color:var(--red)}
+.bar{height:9px;background:#e8edf2;border-radius:99px;overflow:hidden}.bar>span{display:block;height:100%;background:var(--teal)}
+.chart{display:flex;align-items:end;gap:8px;height:180px;padding:15px 8px 26px;border-bottom:1px solid var(--line)}.barcol{flex:1;min-width:18px;position:relative;background:#dce9e8;border-radius:5px 5px 0 0}.barcol span{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--muted);white-space:nowrap}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.hidden{display:none!important}
+footer{color:var(--muted);font-size:11px;padding:16px 2px}
+@media(max-width:950px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){.wrap{padding:13px}.grid{grid-template-columns:1fr 1fr}.fields{grid-template-columns:1fr 1fr}header{padding:20px}.kpi .value{font-size:18px}.section{padding:13px}}
+@media print{.toolbar,.tabs,button,.filebtn{display:none!important}.panel{display:block!important}.section,.card{box-shadow:none;break-inside:avoid}body{background:#fff}}
+
+/* Rolagem independente da área de premissas */
+@media (min-width: 951px) {
+  .left-column .section {
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding-right: 18px;
+  }
+  .left-column .section::-webkit-scrollbar { width: 9px; }
+  .left-column .section::-webkit-scrollbar-track {
+    background: var(--line);
+    border-radius: 8px;
+  }
+  .left-column .section::-webkit-scrollbar-thumb {
+    background: #8b98a8;
+    border-radius: 8px;
+  }
+  .left-column .section::-webkit-scrollbar-thumb:hover {
+    background: #657386;
+  }
+}
+
+
+/* Premissas em coluna única, agrupadas por assunto */
+#fields { display:flex; flex-direction:column; gap:18px; }
+#fields .premise-group { display:flex; flex-direction:column; gap:9px; }
+#fields .premise-group h3 {
+  margin:0 0 2px; padding:0 0 7px; font-size:14px; font-weight:700;
+  color:var(--navy); border-bottom:1px solid var(--line);
+}
+#fields .field { display:flex; flex-direction:column; gap:5px; width:100%; }
+#fields .field input { width:100%; box-sizing:border-box; }
+
+
+#dreTable tr.total td { font-weight:800; background:rgba(15, 23, 42, .07); border-top:2px solid var(--line); }
+#dreTable tr.subtotal td { font-weight:700; background:rgba(15, 23, 42, .035); border-top:1px solid var(--line); }
+#dreTable td.num { white-space:nowrap; }
+
+
+#dreTable { min-width: 1100px; }
+#dreTable th, #dreTable td { white-space:nowrap; }
+#dreTable tr.total td { font-weight:800; background:rgba(15, 23, 42, .07); border-top:2px solid var(--line); }
+#dreTable tr.subtotal td { font-weight:700; background:rgba(15, 23, 42, .035); border-top:1px solid var(--line); }
+
+
+/* Coluna de descrição fixa na rolagem horizontal da DRE */
+#dreTable th:first-child, #dreTable td:first-child {
+  position:sticky; left:0; min-width:245px; max-width:245px;
+  white-space:normal; z-index:2; background:var(--card);
+  box-shadow:2px 0 4px rgba(15,23,42,.08);
+}
+#dreTable thead th:first-child { z-index:4; background:var(--navy); color:#fff; }
+#dreTable tbody tr.total td:first-child { background:#eef1f5; }
+#dreTable tbody tr.subtotal td:first-child { background:#f5f7fa; }
+
+
+/* Valores negativos destacados em vermelho em todos os indicadores e tabelas */
+.negative-value { color:#c62828 !important; }
+td.negative-value, th.negative-value { color:#c62828 !important; font-weight:700; }
+
+
+/* Camada adicional de responsividade */
+html { width:100%; min-width:320px; scroll-behavior:smooth; }
+body { min-width:320px; overflow-x:hidden; }
+img, svg, canvas, video { max-width:100%; }
+.wrap { width:100%; }
+.workspace, .left-column, .right-column, .section, .card { min-width:0; }
+.toolbar, .tabs, .actions { min-width:0; }
+button, .filebtn { min-height:40px; }
+.field, .field input, .field select { min-width:0; }
+.tablewrap {
+  width:100%; max-width:100%; overflow-x:auto; overflow-y:hidden;
+  -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain;
+}
+.tablewrap table { margin:0; }
+.grid > *, .fields > * { min-width:0; }
+.kpi .value { overflow-wrap:anywhere; }
+.chart { min-width:0; max-width:100%; }
+.note, .info { overflow-wrap:anywhere; }
+
+@media (max-width:1100px) {
+  .workspace { grid-template-columns:minmax(0,1fr); }
+  .left-column, .right-column { width:100%; }
+  .left-column { order:0; }
+  .right-column { order:1; }
+  .left-column .section { max-height:none; overflow:visible; }
+  .left-column .fields { grid-template-columns:minmax(0,1fr); }
+  .grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
+@media (max-width:700px) {
+  header { padding:20px 16px; }
+  header h1 { font-size:clamp(20px,5vw,25px); line-height:1.2; }
+  header p { font-size:12px; }
+  .wrap { padding:12px; }
+  .toolbar { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .toolbar > button, .toolbar > .filebtn { width:100%; min-width:0; text-align:center; justify-content:center; }
+  .filebtn { display:flex; align-items:center; }
+  .workspace { gap:10px; }
+  .section { padding:14px; border-radius:11px; }
+  .section h2 { font-size:15px; line-height:1.3; }
+  .dashboard-heading { padding:0 4px; }
+  .dashboard-heading h2 { font-size:18px; }
+  .grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .kpi { padding:12px; }
+  .kpi .value { font-size:clamp(16px,4vw,21px); line-height:1.2; }
+  .kpi .label { font-size:11px; }
+  .fields { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .left-column .fields { grid-template-columns:1fr; }
+  .tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  .tabs button { min-width:0; padding:9px 6px; font-size:12px; }
+  .tablewrap { border-radius:8px; }
+  th, td { padding:8px 7px; }
+  .chart { gap:4px; height:155px; padding-left:3px; padding-right:3px; }
+  .barcol { min-width:10px; }
+}
+
+@media (max-width:420px) {
+  .wrap { padding:9px; }
+  header { padding:18px 12px; }
+  .toolbar { grid-template-columns:1fr; }
+  .grid { grid-template-columns:1fr 1fr; gap:7px; }
+  .kpi { padding:10px; }
+  .kpi .value { font-size:16px; letter-spacing:-.3px; }
+  .fields { grid-template-columns:1fr; }
+  .left-column .fields { grid-template-columns:1fr; }
+  .section { padding:11px; }
+  .tabs button { font-size:11px; padding:8px 4px; }
+  #dreTable th:first-child, #dreTable td:first-child {
+    min-width:180px; max-width:180px;
+  }
+}
+
+@media (max-width:340px) {
+  .grid { grid-template-columns:1fr; }
+  .tabs { grid-template-columns:1fr; }
+}
+
+/* Evita que elementos largos criem rolagem horizontal na página inteira */
+#summary, #comparison, #costs, #funding, #zooDetails,
+#scenarioTable, #costTable, #dreKpis, #dreTable { min-width:0; }
+
+</style>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+<header><h1>Simulador de Investimento em Gado</h1><p>Recria de bezerras Nelore a pasto com suplementação · ciclo parametrizável</p><div class="status" id="saveStatus">Premissas iniciais carregadas</div></header>
+<div class="wrap">
+<div class="toolbar">
+<button class="teal" onclick="downloadHTML()">Baixar HTML atualizado</button>
+<button onclick="exportExcel()">Exportar Excel (.xlsx)</button>
+<label class="filebtn secondary">Importar Excel atualizado<input id="importFile" type="file" accept=".xlsx" hidden onchange="importExcel(event)"></label>
+<button class="secondary" onclick="resetDefaults()">Restaurar premissas iniciais</button>
+<button class="secondary" onclick="window.print()">Imprimir relatório</button>
+</div>
+<div class="workspace">
+ <aside class="left-column">
+  <section id="premissas" class="main-section">
+   <div class="section">
+    <h2>Premissas editáveis</h2>
+    <p class="muted">Altere os campos. Os cálculos são atualizados automaticamente e as alterações ficam salvas neste navegador.</p>
+    <div id="fields" class="fields"></div>
+    <div class="note">Tributação é uma provisão parametrizada, não parecer fiscal. A alíquota efetiva do Simples depende da segregação correta da receita, RBT12, atividade/CNAE e regras aplicáveis. Confirme com a contabilidade antes de usar como valor definitivo.</div>
+   </div>
+   <div class="section"><h2>Custos por animal e custos gerais</h2><div class="tablewrap"><table id="costTable"></table></div></div>
+  </section>
+ </aside>
+ <main class="right-column">
+  <section id="dashboard" class="main-section">
+   <div class="dashboard-heading"><h2>Dashboard executivo</h2><p>Visão consolidada do investimento e dos resultados projetados</p></div>
+   <div class="grid" id="kpis"></div>
+   <div class="section"><h2>Resumo do investimento</h2><div id="summary"></div></div>
+   <div class="section"><h2>Comparação: pecuária × renda fixa</h2><div id="comparison"></div></div>
+   <div class="section"><h2>Composição dos custos</h2><div id="costs"></div></div>
+  </section>
+  <section id="fluxo" class="main-section">
+   <div class="section">
+    <h2>DRE projetada mensal e acumulada</h2>
+    <p class="muted">Demonstrativo gerencial mês a mês: vacinas e medicamentos em dois desembolsos (meses 1 e 10), mão de obra e outros custos rateados ao longo do ciclo. A última coluna totaliza o período.</p>
+    <div class="grid" id="dreKpis"></div>
+    <div class="tablewrap"><table id="dreTable"></table></div>
+    <div class="note">DRE gerencial simplificada, não demonstração contábil/fiscal. Simples Nacional e FUNDEINFRA são apresentados como deduções estimadas sobre a receita bruta. Valide o enquadramento tributário e o reconhecimento contábil com seu contador.</div>
+   </div>
+   <div class="section"><h2>Necessidade de capital e aportes</h2><div id="funding"></div></div>
+  </section>
+ </main>
+</div>
+<div class="tabs secondary-tabs">
+ <button class="tab active" data-tab="zootecnia">Zootecnia</button>
+ <button class="tab" data-tab="cenarios">Cenários</button>
+ <button class="tab" data-tab="metodologia">Metodologia</button>
+</div>
+<section id="zootecnia" class="panel">
+<div class="grid" id="zooKpis"></div><div class="section"><h2>Indicadores zootécnicos</h2><div id="zooDetails"></div></div>
+<div class="note">A meta de 375 kg é peso vivo. Arroba de carcaça e peso vivo não são equivalentes. A conversão para arrobas de carcaça depende do rendimento efetivo no abate.</div>
+</section>
+<section id="cenarios" class="panel">
+<div class="section"><h2>Cenários de sensibilidade</h2><p class="muted">Os cenários alteram preço de venda, custo alimentar e GMD em relação à premissa-base. Não substituem cotações ou avaliação zootécnica.</p><div class="tablewrap"><table id="scenarioTable"></table></div></div>
+<div class="section"><h2>Premissas dos cenários</h2><div class="fields" id="scenarioFields"></div></div>
+</section>
+<section id="metodologia" class="panel">
+<div class="section"><h2>Regras de cálculo e limitações</h2><ul>
+<li>Quantidade de animais é informada manualmente pelo usuário.</li>
+<li>Mortalidade é aplicada como expectativa matemática: animais vendidos = quantidade inicial × (1 − mortalidade). Para execução real, a quantidade deve ser inteira.</li>
+<li>Receita = animais vendidos esperados × preço fixo por cabeça.</li>
+<li>Custos por animal são multiplicados pela quantidade inicialmente adquirida, salvo combustível, que é custo geral.</li>
+<li>Combustível: valor mensal × dias do ciclo ÷ 30.</li>
+<li>Imposto estimado: receita bruta × alíquota efetiva informada + FUNDEINFRA parametrizado.</li>
+<li>O custo de oportunidade usa a taxa anual informada e o prazo do ciclo, aplicado ao capital inicial informado; não representa uma TIR dos fluxos efetivos.</li>
+<li>ROI operacional = resultado operacional ÷ desembolso total estimado (aquisição + custos operacionais). Não é calculada TIR nesta versão.</li>
+<li>A DRE gerencial reconhece o CMV no mês da venda; aluguel e frete no encerramento; proteinado, mão de obra, outros custos e combustível rateados mensalmente; vacinas em duas parcelas, nos meses 1 e 10.</li>
+<li>Renda fixa é comparada com o capital inicial e aportes nos mesmos momentos aproximados.</li>
+<li>O modelo não calcula crédito tributário, ICMS fora da hipótese informada, encargos não incluídos, variação de preço, rendimento de carcaça no preço fixo por cabeça ou valor residual.</li>
+</ul><div class="note">Importante: o enquadramento no Simples Nacional para a atividade efetiva e a eventual incidência de FUNDEINFRA devem ser validados com contador e frigorífico em Goiás. O simulador mantém as alíquotas editáveis para evitar tratar estimativas como certeza jurídica.</div></div>
+</section>
+<footer>Versão inicial · Os dados são armazenados localmente neste navegador. Exporte o HTML atualizado para transportar as premissas para outro dispositivo.</footer>
+</div>
+<script>
+const DEFAULTS = {"capital": 100000, "quantidade": 24, "precoCompra": 2700, "pesoInicial": 180, "idadeInicial": 12, "dias": 400, "precoVenda": 4600, "pesoFinal": 375, "mortalidade": 1, "gmdMeta": 0.488, "aluguel": 800, "proteinado": 242.67, "vacinas": 70, "maoObra": 100, "frete": 150, "outros": 50, "combustivel": 200, "taxaRF": 15, "custoOportunidade": 15, "simples": 9.935, "fundeinfra": 0.5, "rbt12": 2000000, "otPreco": 10, "otCusto": -5, "otGmd": 10, "pesPreco": -10, "pesCusto": 10, "pesGmd": -10};
+let p = structuredClone(DEFAULTS);
+const fields = [
+['capital','Capital inicial (R$)','money'],['quantidade','Quantidade de animais','int'],['precoCompra','Preço de compra por animal (R$)','money'],['pesoInicial','Peso inicial (kg vivo)','num'],['idadeInicial','Idade inicial (meses)','num'],['dias','Duração do ciclo (dias)','int'],['precoVenda','Preço de venda por animal (R$)','money'],['pesoFinal','Peso final desejado (kg vivo)','num'],['mortalidade','Mortalidade no ciclo (%)','pct'],['gmdMeta','GMD de referência (kg/dia)','num'],['aluguel','Aluguel do pasto por animal/ciclo (R$)','money'],['proteinado','Proteinado + sal por animal/ciclo (R$)','money'],['vacinas','Vacinas e medicamentos por animal/ciclo (R$)','money'],['maoObra','Mão de obra por animal/ciclo (R$)','money'],['frete','Frete e comercialização por animal (R$)','money'],['outros','Outros custos por animal/ciclo (R$)','money'],['combustivel','Combustível mensal (R$)','money'],['taxaRF','Renda fixa efetiva anual (%)','pct'],['custoOportunidade','Custo de oportunidade anual (%)','pct'],['simples','Alíquota efetiva estimada do Simples (%)','pct'],['fundeinfra','FUNDEINFRA estimado (%)','pct'],['rbt12','Faturamento RBT12 (R$)','money'],['otPreco','Cenário otimista: variação venda (%)','pct'],['otCusto','Cenário otimista: variação custos (%)','pct'],['otGmd','Cenário otimista: variação GMD (%)','pct'],['pesPreco','Cenário pessimista: variação venda (%)','pct'],['pesCusto','Cenário pessimista: variação custos (%)','pct'],['pesGmd','Cenário pessimista: variação GMD (%)','pct']
+];
+const fmt = n => (Number(n)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const num = n => (Number(n)||0).toLocaleString('pt-BR',{maximumFractionDigits:2});
+const pct = n => (Number(n)||0).toLocaleString('pt-BR',{style:'percent',maximumFractionDigits:2});
+const val = id => Number(p[id])||0;
+
+const fmtClass = n => `<span class="${Number(n)<0?'negative-value':''}">${fmt(n)}</span>`;
+const numClass = n => `<span class="${Number(n)<0?'negative-value':''}">${num(n)}</span>`;
+
+function save(){localStorage.setItem('gadoSimulatorPremissas',JSON.stringify(p));document.getElementById('saveStatus').textContent='Salvo automaticamente neste navegador · '+new Date().toLocaleString('pt-BR')}
+function load(){try{const s=localStorage.getItem('gadoSimulatorPremissas');if(s)p={...DEFAULTS,...JSON.parse(s)}}catch(e){}}
+function calc(over={}) {
+ const x={...p,...over};
+ const q=Math.max(0,Number(x.quantidade)||0);
+ const days=Math.max(1,Math.round(Number(x.dias)||1));
+ const mortality=Math.min(100,Math.max(0,Number(x.mortalidade)||0));
+ const surv=q*(1-mortality/100);
+ const perAnimal=(Number(x.aluguel)||0)+(Number(x.proteinado)||0)+(Number(x.vacinas)||0)+(Number(x.maoObra)||0)+(Number(x.frete)||0)+(Number(x.outros)||0);
+ const fuel=(Number(x.combustivel)||0)*days/30;
+ const purchase=q*(Number(x.precoCompra)||0);
+ const operatingCosts=q*perAnimal+fuel;
+ const revenue=surv*(Number(x.precoVenda)||0);
+ const simples=revenue*(Number(x.simples)||0)/100;
+ const fundeinfra=revenue*(Number(x.fundeinfra)||0)/100;
+ const tax=simples+fundeinfra;
+ const netRevenue=revenue-tax;
+ const operatingResult=netRevenue-purchase-operatingCosts;
+ const totalInvested=purchase+operatingCosts;
+ const opportunity=(Number(x.capital)||0)*(Math.pow(1+(Number(x.custoOportunidade)||0)/100,days/365)-1);
+ const economicResult=operatingResult-opportunity;
+ const roi=totalInvested?operatingResult/totalInvested:0;
+ const gmd=(Number(x.pesoFinal)-Number(x.pesoInicial))/days;
+ return {q,surv,days,perAnimal,fuel,purchase,operatingCosts,op:operatingCosts,revenue,simples,fundeinfra,tax,netRevenue,gross:operatingResult,totalInvested,opp:opportunity,net:economicResult,roi,gmd,perHead:perAnimal+fuel/(q||1),saleHead:Number(x.precoVenda)||0};
+}
+function renderFields(){
+ const root=document.getElementById('fields');root.innerHTML='';
+ const groups = [
+  ['Estrutura do investimento',['capital','quantidade']],
+  ['Aquisição dos animais',['precoCompra','idadeInicial','pesoInicial']],
+  ['Ciclo e desempenho zootécnico',['dias','pesoFinal','mortalidade','gmdMeta']],
+  ['Receita de venda',['precoVenda']],
+  ['Custos por animal',['aluguel','proteinado','vacinas','maoObra','frete','outros']],
+  ['Custos gerais da operação',['combustivel']],
+  ['Tributação',['simples','fundeinfra','rbt12']],
+  ['Renda fixa e custo de oportunidade',['taxaRF','custoOportunidade']],
+  ['Cenário otimista',['otPreco','otCusto','otGmd']],
+  ['Cenário pessimista',['pesPreco','pesCusto','pesGmd']]
+ ];
+ const byId=Object.fromEntries(fields.map(f=>[f[0],f]));
+ groups.forEach(([title,ids])=>{
+  const group=document.createElement('div');group.className='premise-group';
+  const heading=document.createElement('h3');heading.textContent=title;group.appendChild(heading);
+  ids.forEach(id=>{
+   const [fieldId,label,type]=byId[id];let v=p[fieldId];
+   let step=type==='int'?'1':'0.01';
+   const d=document.createElement('div');d.className='field';
+   d.innerHTML=`<label for="${fieldId}">${label}</label><input id="${fieldId}" type="number" step="${step}" value="${v}">`;
+   d.querySelector('input').addEventListener('input',e=>{p[fieldId]=Number(e.target.value);save();render()});
+   group.appendChild(d);
+  });
+  root.appendChild(group);
+ });
+}
+
+function render(){
+ const c=calc(), sold=c.surv, cash=c.purchase+c.op, final=c.revenue-c.tax;
+ const cards=[['Capital inicial',fmt(p.capital),'Capital disponível informado'],['Animais adquiridos',num(c.q),'Quantidade definida manualmente'],['Receita bruta estimada',fmt(c.revenue),'Venda fixa por cabeça'],['Resultado operacional',fmt(c.gross),'Antes do custo de oportunidade'],['Resultado após oportunidade',fmt(c.net),'Após custo de oportunidade estimado'],['ROI operacional',pct(c.roi),'Resultado operacional ÷ desembolso total estimado'],['Aporte adicional estimado',fmt(Math.max(0,cash-p.capital)),'Necessidade bruta estimada'],['Animais vendidos (esperado)',num(sold),'Após mortalidade matemática']];
+ document.getElementById('kpis').innerHTML=cards.map(a=>`<div class="card kpi"><div class="label">${a[0]}</div><div class="value">${(String(a[1]).startsWith('-')?`<span class="negative-value">${a[1]}</span>`:a[1])}</div><div class="sub">${a[2]}</div></div>`).join('');
+ document.getElementById('summary').innerHTML=`<div class="tablewrap"><table><tbody>
+ <tr><td>Compra dos animais</td><td class="num">${fmtClass(c.purchase)}</td></tr><tr><td>Custos operacionais totais (inclui combustível)</td><td class="num">${fmtClass(c.op)}</td></tr><tr><td>Tributos estimados</td><td class="num">${fmtClass(c.tax)}</td></tr><tr><td>Receita líquida após tributos</td><td class="num">${fmtClass(final)}</td></tr><tr><td>Resultado operacional</td><td class="num">${fmtClass(c.gross)}</td></tr><tr><td>Custo de oportunidade estimado</td><td class="num">${fmtClass(c.opp)}</td></tr><tr><th>Resultado econômico estimado</th><th class="num">${fmt(c.net)}</th></tr></tbody></table></div>`;
+ const rf=p.capital*Math.pow(1+p.taxaRF/100,p.dias/365);
+ document.getElementById('comparison').innerHTML=`<div class="grid"><div class="card kpi"><div class="label">Valor futuro renda fixa</div><div class="value">${fmt(rf)}</div><div class="sub">Capital inicial, sem aportes</div></div><div class="card kpi"><div class="label">Capital + resultado pecuário</div><div class="value">${fmt(p.capital+c.gross)}</div><div class="sub">Resultado operacional antes do custo de oportunidade</div></div><div class="card kpi"><div class="label">Diferença nominal</div><div class="value">${fmtClass(p.capital+c.gross-rf)}</div><div class="sub">Comparação simplificada, sem aportes adicionais</div></div><div class="card kpi"><div class="label">Taxa de referência</div><div class="value">${pct(p.taxaRF/100)}</div><div class="sub">Editável nas premissas</div></div></div><div class="note">Comparação preliminar: a renda fixa considera apenas o capital inicial. O comparativo com aportes e datas equivalentes será detalhado no fluxo financeiro conforme o cronograma simplificado.</div>`;
+ const items=[['Compra',c.purchase],['Aluguel',c.q*p.aluguel],['Proteinado',c.q*p.proteinado],['Vacinas/medicamentos',c.q*p.vacinas],['Mão de obra',c.q*p.maoObra],['Frete/comercialização',c.q*p.frete],['Outros',c.q*p.outros],['Combustível',c.fuel],['Tributos',c.tax]];
+ const max=Math.max(...items.map(i=>i[1]),1);document.getElementById('costs').innerHTML=items.map(i=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span>${i[0]}</span><b>${fmtClass(i[1])}</b></div><div class="bar"><span style="width:${i[1]/max*100}%"></span></div></div>`).join('');
+ document.getElementById('zooKpis').innerHTML=[['GMD necessário',num(c.gmd)+' kg/dia'],['Ganho total',num(p.pesoFinal-p.pesoInicial)+' kg'],['Peso final',num(p.pesoFinal)+' kg'],['Idade final estimada',num(p.idadeInicial+p.dias/30.4375)+' meses']].map(a=>`<div class="card kpi"><div class="label">${a[0]}</div><div class="value">${a[1]}</div></div>`).join('');
+ document.getElementById('zooDetails').innerHTML=`<div class="tablewrap"><table><tbody><tr><td>Peso vivo inicial</td><td class="num">${num(p.pesoInicial)} kg</td></tr><tr><td>Peso vivo final desejado</td><td class="num">${num(p.pesoFinal)} kg</td></tr><tr><td>Ganho necessário</td><td class="num">${num(p.pesoFinal-p.pesoInicial)} kg</td></tr><tr><td>GMD necessário</td><td class="num">${num(c.gmd)} kg/dia (${num(c.gmd*1000)} g/dia)</td></tr><tr><td>Arrobas vivas (375 kg ÷ 15)</td><td class="num">${num(p.pesoFinal/15)} @</td></tr></tbody></table></div>`;
+ renderDRE(c);renderScenarios();
+}
+function buildDREData(c){
+ const months=Math.ceil(c.days/30), q=c.q;
+ const labels=Array.from({length:months},(_,i)=>`M${i+1}`);
+ const data=labels.map((label,i)=>{
+  const days=Math.max(0,Math.min(30,c.days-i*30)), last=i===months-1;
+  const receita=last?c.revenue:0;
+  const simples=last?c.simples:0, fundeinfra=last?c.fundeinfra:0;
+  const compra=last?c.purchase:0; // CMV reconhecido no mês da venda
+  const pasto=last?q*(Number(p.aluguel)||0):0;
+  const alimentacao=q*(Number(p.proteinado)||0)*days/c.days;
+  const vaccineMonth2=Math.min(9,months-1);
+  const sanidade=(i===0 || i===vaccineMonth2)?q*(Number(p.vacinas)||0)/2:0;
+  const maoObra=q*(Number(p.maoObra)||0)*days/c.days;
+  const comercializacao=last?q*(Number(p.frete)||0):0;
+  const outros=q*(Number(p.outros)||0)*days/c.days;
+  const combustivel=(Number(p.combustivel)||0)*days/30;
+  const oportunidade=c.opp*days/c.days;
+  const receitaLiquida=receita-simples-fundeinfra;
+  const custosOperacionais=compra+pasto+alimentacao+sanidade+maoObra+comercializacao+outros+combustivel;
+  const resultadoOperacional=receitaLiquida-custosOperacionais;
+  const resultadoEconomico=resultadoOperacional-oportunidade;
+  return {label,days,receita,simples,fundeinfra,receitaLiquida,compra,pasto,alimentacao,sanidade,maoObra,comercializacao,outros,combustivel,custosOperacionais,resultadoOperacional,oportunidade,resultadoEconomico};
+ });
+ const keys=['receita','simples','fundeinfra','receitaLiquida','compra','pasto','alimentacao','sanidade','maoObra','comercializacao','outros','combustivel','custosOperacionais','resultadoOperacional','oportunidade','resultadoEconomico'];
+ const total={}; keys.forEach(k=>total[k]=data.reduce((a,m)=>a+(m[k]||0),0));
+ // Reconciliation values are used for visible validation and export QA.
+ const checks={
+  receita:Math.abs(total.receita-c.revenue)<0.01,
+  tributos:Math.abs(total.simples+total.fundeinfra-c.tax)<0.01,
+  custos:Math.abs(total.custosOperacionais-(c.purchase+c.operatingCosts))<0.01,
+  resultado:Math.abs(total.resultadoOperacional-c.gross)<0.01,
+  oportunidade:Math.abs(total.oportunidade-c.opp)<0.01,
+  resultadoEconomico:Math.abs(total.resultadoEconomico-c.net)<0.01
+ };
+ return {labels,data,total,checks};
+}
+function renderDRE(c){
+ const {labels,data,total,checks}=buildDREData(c);
+ const rows=[
+  ['RECEITA BRUTA','receita','total'],
+  ['(-) Simples Nacional estimado','simples','normal',-1],
+  ['(-) FUNDEINFRA estimado','fundeinfra','normal',-1],
+  ['(=) RECEITA LÍQUIDA','receitaLiquida','subtotal'],
+  ['(-) Custo dos animais vendidos (CMV)','compra','normal',-1],
+  ['(-) Aluguel do pasto','pasto','normal',-1],
+  ['(-) Proteinado e sal mineral','alimentacao','normal',-1],
+  ['(-) Vacinas e medicamentos','sanidade','normal',-1],
+  ['(-) Mão de obra','maoObra','normal',-1],
+  ['(-) Frete e comercialização','comercializacao','normal',-1],
+  ['(-) Outros custos por animal','outros','normal',-1],
+  ['(-) Combustível','combustivel','normal',-1],
+  ['(=) RESULTADO OPERACIONAL / EBITDA GERENCIAL','resultadoOperacional','subtotal'],
+  ['(-) Custo de oportunidade do capital','oportunidade','normal',-1],
+  ['(=) RESULTADO ECONÔMICO ESTIMADO','resultadoEconomico','total']
+ ];
+ const header='<thead><tr><th>Descrição</th>'+labels.map(x=>`<th class="num">${x}</th>`).join('')+'<th class="num">Total do período</th></tr></thead>';
+ const body=rows.map(([label,key,kind,sign=1])=>{
+  const cells=data.map(m=>`<td class="num">${fmtClass((m[key]||0)*sign)}</td>`).join('');
+  return `<tr class="${kind}"><td>${label}</td>${cells}<td class="num"><b>${fmtClass((total[key]||0)*sign)}</b></td></tr>`;
+ }).join('');
+ document.getElementById('dreTable').innerHTML=header+'<tbody>'+body+'</tbody>';
+ const margem=total.receitaLiquida?total.resultadoOperacional/total.receitaLiquida:0;
+ document.getElementById('dreKpis').innerHTML=[
+  ['Receita líquida',fmt(total.receitaLiquida),'Total do ciclo'],
+  ['Resultado operacional',fmt(total.resultadoOperacional),'Antes do custo de oportunidade'],
+  ['Margem operacional',pct(margem),'Resultado operacional ÷ receita líquida'],
+  ['Resultado econômico',fmt(total.resultadoEconomico),'Após custo de oportunidade']
+ ].map(a=>`<div class="card kpi"><div class="label">${a[0]}</div><div class="value">${a[1]}</div><div class="sub">${a[2]}</div></div>`).join('');
+ const desembolso=c.purchase+c.operatingCosts;
+ document.getElementById('funding').innerHTML=`<p>Necessidade total de recursos estimada para o ciclo: <b>${fmt(desembolso)}</b>.</p><p>Capital inicial informado: <b>${fmt(p.capital)}</b>.</p><p>Complemento de capital estimado: <b>${fmt(Math.max(0,desembolso-p.capital))}</b>.</p><div class="note">Reconciliação DRE: ${Object.values(checks).every(Boolean)?'todos os totalizadores conciliados com o cálculo principal.':'atenção: foi identificada diferença entre totalizadores.'} O CMV é reconhecido no mês da venda; o valor de compra é desembolsado no início do ciclo. O capital adicional acima é uma necessidade total simplificada, não um cálculo de pico de capital de giro.</div>`;
+}
+function renderScenarios(){
+ const scenarios=[
+  ['Pessimista',p.pesPreco,p.pesCusto,p.pesGmd],
+  ['Base',0,0,0],
+  ['Otimista',p.otPreco,p.otCusto,p.otGmd]
+ ];
+ const rows=scenarios.map(s=>{
+  const price=p.precoVenda*(1+s[1]/100);
+  const revenue=p.quantidade*(1-p.mortalidade/100)*price;
+  const purchase=p.quantidade*p.precoCompra;
+  const baseCosts=(p.aluguel+p.proteinado+p.vacinas+p.maoObra+p.frete+p.outros)*p.quantidade+p.combustivel*p.dias/30;
+  const costs=baseCosts*(1+s[2]/100);
+  const tax=revenue*(p.simples+p.fundeinfra)/100;
+  const operatingResult=revenue-tax-purchase-costs;
+  const gmd=((p.pesoFinal-p.pesoInicial)/Math.max(1,p.dias))*(1+s[3]/100);
+  const economicResult=operatingResult-calc().opp;
+  return [s[0],price,revenue,costs,tax,operatingResult,economicResult,gmd];
+ });
+ document.getElementById('scenarioTable').innerHTML='<thead><tr><th>Cenário</th><th class="num">Venda/cabeça</th><th class="num">Receita bruta</th><th class="num">Custos operacionais</th><th class="num">Tributos</th><th class="num">Resultado operacional</th><th class="num">Resultado econômico</th><th class="num">GMD estimado kg/dia</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${r[0]}</td>${r.slice(1).map(v=>`<td class="num">${fmtClass(v)}</td>`).join('')}</tr>`).join('')+'</tbody>';
+ document.getElementById('scenarioTable').insertAdjacentHTML('afterend','<p class="muted">A variação de GMD altera o indicador zootécnico, mas não altera o resultado financeiro enquanto o preço de venda permanecer fixo por cabeça. Para refletir o GMD no faturamento, seria necessário modelar o preço por kg ou por arroba.</p>');
+ document.getElementById('scenarioFields').innerHTML=fields.filter(f=>f[0].startsWith('ot')||f[0].startsWith('pes')).map(([id,label])=>`<div class="field"><label>${label}</label><input type="number" step=".01" value="${p[id]}" onchange="p['${id}']=Number(this.value);save();render()"></div>`).join('');
+}
+function downloadHTML(){
+ const clone=document.documentElement.cloneNode(true);
+ const scripts=clone.querySelectorAll('script');
+ const appScript=scripts[scripts.length-1];
+ appScript.textContent=appScript.textContent.replace(/const DEFAULTS = \{[\s\S]*?\};/, 'const DEFAULTS = '+JSON.stringify(p)+';');
+ const blob=new Blob(['<!DOCTYPE html>\n'+clone.outerHTML],{type:'text/html;charset=utf-8'});
+ downloadBlob(blob,'simulador_gado_atualizado.html');
+}
+async function ensureXLSX(){
+ if(window.XLSX)return window.XLSX;
+ const urls=[
+  'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'
+ ];
+ for(const url of urls){
+  try{
+   await new Promise((resolve,reject)=>{
+    const script=document.createElement('script');script.src=url;script.onload=resolve;script.onerror=()=>reject(new Error('Falha ao carregar '+url));document.head.appendChild(script);
+   });
+   if(window.XLSX)return window.XLSX;
+  }catch(e){}
+ }
+ throw new Error('Não foi possível carregar a biblioteca Excel. Verifique a conexão e tente novamente.');
+}
+async function exportExcel(){
+ const button=[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Exportar Excel'));
+ try{
+  if(button){button.disabled=true;button.textContent='Gerando Excel...'}
+  const XLSX=await ensureXLSX();
+  const wb=XLSX.utils.book_new();
+  const premiseRows=[['id','Premissa','Valor','Unidade'],...fields.map(([id,label,type])=>[id,label,p[id],type])];
+  const premiseSheet=XLSX.utils.aoa_to_sheet(premiseRows);
+  premiseSheet['!cols']=[{wch:22},{wch:48},{wch:18},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,premiseSheet,'Premissas');
+
+  const c=calc();
+  const resultRows=[
+   ['Indicador','Valor'],
+   ['Animais adquiridos',c.q],['Animais vendidos esperados',c.surv],
+   ['Receita bruta',c.revenue],['Deduções tributárias estimadas',c.tax],
+   ['Receita líquida',c.netRevenue],['Custo de aquisição (CMV)',c.purchase],
+   ['Custos operacionais sem aquisição',c.operatingCosts],
+   ['Desembolso total estimado',c.purchase+c.operatingCosts],
+   ['Resultado operacional',c.gross],['Custo de oportunidade',c.opp],
+   ['Resultado econômico',c.net],['ROI operacional',c.roi],
+   ['GMD necessário (kg/dia)',c.gmd]
+  ];
+  const resultSheet=XLSX.utils.aoa_to_sheet(resultRows);
+  resultSheet['!cols']=[{wch:44},{wch:20}];
+  XLSX.utils.book_append_sheet(wb,resultSheet,'Resultados');
+
+  const dre=buildDREData(c);
+  const dreRows=[
+   ['Descrição',...dre.labels,'Total do período'],
+   ...[
+    ['RECEITA BRUTA','receita',1],
+    ['(-) Simples Nacional estimado','simples',-1],
+    ['(-) FUNDEINFRA estimado','fundeinfra',-1],
+    ['(=) RECEITA LÍQUIDA','receitaLiquida',1],
+    ['(-) Custo dos animais vendidos (CMV)','compra',-1],
+    ['(-) Aluguel do pasto','pasto',-1],
+    ['(-) Proteinado e sal mineral','alimentacao',-1],
+    ['(-) Vacinas e medicamentos','sanidade',-1],
+    ['(-) Mão de obra','maoObra',-1],
+    ['(-) Frete e comercialização','comercializacao',-1],
+    ['(-) Outros custos por animal','outros',-1],
+    ['(-) Combustível','combustivel',-1],
+    ['(=) RESULTADO OPERACIONAL / EBITDA GERENCIAL','resultadoOperacional',1],
+    ['(-) Custo de oportunidade do capital','oportunidade',-1],
+    ['(=) RESULTADO ECONÔMICO ESTIMADO','resultadoEconomico',1]
+   ].map(([label,key,sign])=>[
+    label,
+    ...dre.data.map(m=>(m[key]||0)*sign),
+    (dre.total[key]||0)*sign
+   ])
+  ];
+  const dreSheet=XLSX.utils.aoa_to_sheet(dreRows);
+  dreSheet['!cols']=[{wch:48},...dre.labels.map(()=>({wch:15})),{wch:20}];
+  dreSheet['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:dreRows.length-1,c:dreRows[0].length-1}})};
+  XLSX.utils.book_append_sheet(wb,dreSheet,'DRE Mensal');
+
+  const qaRows=[['Verificação','Status'],...Object.entries(dre.checks).map(([k,v])=>[k,v?'OK':'DIVERGÊNCIA'])];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(qaRows),'Conferência');
+  XLSX.writeFile(wb,'simulador_investimento_gado.xlsx');
+  if(button){button.textContent='Excel exportado';setTimeout(()=>{button.textContent='Exportar Excel (.xlsx)'},2500)}
+ }catch(e){
+  alert('Falha ao exportar Excel: '+e.message);
+  if(button){button.textContent='Exportar Excel (.xlsx)'}
+ }finally{if(button)button.disabled=false}
+}
+async function importExcel(event){
+ const file=event.target.files[0];if(!file)return;
+ try{
+  if(!window.XLSX)throw new Error('Biblioteca Excel indisponível. Verifique sua conexão.');
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+  const sh=wb.Sheets['Premissas'];if(!sh)throw new Error('A aba Premissas não foi encontrada.');
+  const rows=XLSX.utils.sheet_to_json(sh,{header:1});
+  const imported={...p};
+  for(let i=1;i<rows.length;i++){
+   const id=rows[i][0],value=rows[i][2]!==undefined?rows[i][2]:rows[i][1];
+   if(id&&Object.prototype.hasOwnProperty.call(imported,id)&&value!==undefined&&value!=='')imported[id]=Number(value);
+  }
+  p=imported;save();renderAll();alert('Premissas importadas e cálculos atualizados.');
+ }catch(e){alert('Não foi possível importar o arquivo: '+e.message)}
+ event.target.value='';
+}
+function downloadBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function resetDefaults(){if(confirm('Restaurar todas as premissas iniciais?')){p=structuredClone(DEFAULTS);save();renderAll()}}
+function renderCostTable(){document.getElementById('costTable').innerHTML='<thead><tr><th>Despesa</th><th class="num">Por animal/ciclo</th><th>Pagamento</th></tr></thead><tbody>'+[['Aluguel',p.aluguel,'Dia final'],['Proteinado + sal mineral',p.proteinado,'Mensal'],['Vacinas e medicamentos',p.vacinas,'50% no mês 1 e 50% no mês 10'],['Mão de obra',p.maoObra,'Rateio mensal'],['Frete/comercialização',p.frete,'Dia final'],['Outros custos',p.outros,'Rateio mensal']].map(r=>`<tr><td>${r[0]}</td><td class="num">${fmt(r[1])}</td><td>${r[2]}</td></tr>`).join('')+`<tr><td>Combustível geral</td><td class="num">${fmt(p.combustivel)}/mês</td><td>Mensal</td></tr></tbody>`}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.secondary-tabs .tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.tab).classList.add('active')}));
+function renderAll(){renderFields();renderCostTable();render()}
+load();renderAll();
+</script>
+</body></html>
