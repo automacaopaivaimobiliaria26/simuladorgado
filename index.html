@@ -251,7 +251,7 @@ button, .filebtn { min-height:40px; }
 <li>Custos por animal são multiplicados pela quantidade inicialmente adquirida, salvo combustível, que é custo geral.</li>
 <li>Combustível: valor mensal × dias do ciclo ÷ 30.</li>
 <li>Imposto estimado: receita bruta × alíquota efetiva informada + FUNDEINFRA parametrizado.</li>
-<li>O custo de oportunidade usa a taxa anual informada e o prazo do ciclo, aplicado ao capital inicial informado; não representa uma TIR dos fluxos efetivos.</li>
+<li>O custo de oportunidade é calculado sobre o capital inicial e o prazo do ciclo, e é usado somente na comparação com renda fixa; não representa uma TIR dos fluxos efetivos.</li>
 <li>ROI operacional = resultado operacional ÷ desembolso total estimado (aquisição + custos operacionais). Não é calculada TIR nesta versão.</li>
 <li>A DRE gerencial reconhece o CMV no mês da venda; aluguel e frete no encerramento; proteinado, mão de obra, outros custos e combustível rateados mensalmente; vacinas em duas parcelas, no mês 1 e no mês 10 ou, em ciclos menores, no mês final.</li>
 <li>A comparação com renda fixa usa apenas o capital inicial durante o prazo do ciclo. Não simula aportes adicionais nem datas de fluxo equivalentes.</li>
@@ -296,11 +296,15 @@ function calc(over={}) {
  const netRevenue=revenue-tax;
  const operatingResult=netRevenue-purchase-operatingCosts;
  const totalInvested=purchase+operatingCosts;
- const opportunity=n('capital')*(Math.pow(1+Math.max(-100,n('custoOportunidade'))/100,days/365)-1);
- const economicResult=operatingResult-opportunity;
  const roi=totalInvested>0?operatingResult/totalInvested:0;
  const gmd=(n('pesoFinal')-n('pesoInicial'))/days;
- return {q,surv,days,perAnimal,fuel,purchase,operatingCosts,op:operatingCosts,revenue,simples,fundeinfra,tax,netRevenue,gross:operatingResult,totalInvested,opp:opportunity,net:economicResult,roi,gmd,perHead:perAnimal+fuel/(q||1),saleHead:n('precoVenda')};
+ return {q,surv,days,perAnimal,fuel,purchase,operatingCosts,op:operatingCosts,revenue,simples,fundeinfra,tax,netRevenue,gross:operatingResult,totalInvested,roi,gmd,perHead:perAnimal+fuel/(q||1),saleHead:n('precoVenda')};
+}
+function calcOpportunity(capital,annualRate,days){
+ const principal=Number.isFinite(Number(capital))?Number(capital):0;
+ const rate=Math.max(-100,Number.isFinite(Number(annualRate))?Number(annualRate):0);
+ const term=Math.max(1,Math.round(Number(days)||1));
+ return principal*(Math.pow(1+rate/100,term/365)-1);
 }
 function renderFields(){
  const root=document.getElementById('fields');root.innerHTML='';
@@ -341,18 +345,18 @@ function render(){
   ['Animais adquiridos',numClass(c.q),'Quantidade inteira definida manualmente'],
   ['Receita bruta estimada',fmtClass(c.revenue),'Venda fixa por cabeça'],
   ['Resultado operacional',fmtClass(c.gross),'Após tributos e custos operacionais'],
-  ['Resultado econômico',fmtClass(c.net),'Após custo de oportunidade'],
+  ['Desembolso total estimado',fmtClass(c.totalInvested),'Aquisição + custos operacionais'],
   ['ROI operacional',pctClass(c.roi),'Resultado operacional ÷ desembolso total estimado'],
   ['Aporte adicional estimado',fmtClass(Math.max(0,cash-capital)),'Necessidade total estimada menos capital inicial'],
   ['Animais vendidos (esperado)',numClass(c.surv),'Após mortalidade matemática']
  ];
  document.getElementById('kpis').innerHTML=cards.map(a=>`<div class="card kpi"><div class="label">${a[0]}</div><div class="value">${a[1]}</div><div class="sub">${a[2]}</div></div>`).join('');
  document.getElementById('summary').innerHTML=`<div class="tablewrap"><table><tbody>
- <tr><td>Compra dos animais</td><td class="num">${fmtClass(c.purchase)}</td></tr><tr><td>Custos operacionais totais (inclui combustível)</td><td class="num">${fmtClass(c.operatingCosts)}</td></tr><tr><td>Tributos estimados</td><td class="num">${fmtClass(c.tax)}</td></tr><tr><td>Receita líquida após tributos</td><td class="num">${fmtClass(final)}</td></tr><tr><td>Resultado operacional</td><td class="num">${fmtClass(c.gross)}</td></tr><tr><th>Resultado econômico estimado</th><th class="num">${fmtClass(c.net)}</th></tr></tbody></table></div>`;
+ <tr><td>Compra dos animais</td><td class="num">${fmtClass(c.purchase)}</td></tr><tr><td>Custos operacionais totais (inclui combustível)</td><td class="num">${fmtClass(c.operatingCosts)}</td></tr><tr><td>Tributos estimados</td><td class="num">${fmtClass(c.tax)}</td></tr><tr><td>Receita líquida após tributos</td><td class="num">${fmtClass(final)}</td></tr><tr><th>Resultado operacional estimado</th><th class="num">${fmtClass(c.gross)}</th></tr></tbody></table></div>`;
  const rfRate=Math.max(-100,val('taxaRF'));
  const rf=capital*Math.pow(1+rfRate/100,c.days/365);
- const cattleTotal=capital+c.gross;
- document.getElementById('comparison').innerHTML=`<div class="grid"><div class="card kpi"><div class="label">Valor futuro renda fixa</div><div class="value">${fmtClass(rf)}</div><div class="sub">Capital inicial por ${c.days} dias, sem aportes</div></div><div class="card kpi"><div class="label">Capital + resultado pecuário</div><div class="value">${fmtClass(cattleTotal)}</div><div class="sub">Resultado operacional antes do custo de oportunidade</div></div><div class="card kpi"><div class="label">Diferença nominal</div><div class="value">${fmtClass(cattleTotal-rf)}</div><div class="sub">Pecuária menos renda fixa</div></div><div class="card kpi"><div class="label">Taxa de referência</div><div class="value">${pctClass(rfRate/100)}</div><div class="sub">Editável nas premissas</div></div></div><div class="note">Comparação simplificada: usa apenas o capital inicial e não incorpora aportes adicionais durante o ciclo. O resultado pecuário é operacional, antes do custo de oportunidade.</div>`;
+ const cattleTotal=capital+c.gross, opportunity=calcOpportunity(capital,val('custoOportunidade'),c.days);
+ document.getElementById('comparison').innerHTML=`<div class="grid"><div class="card kpi"><div class="label">Valor futuro renda fixa</div><div class="value">${fmtClass(rf)}</div><div class="sub">Capital inicial por ${c.days} dias, sem aportes</div></div><div class="card kpi"><div class="label">Capital + resultado operacional pecuário</div><div class="value">${fmtClass(cattleTotal)}</div><div class="sub">Resultado operacional do ciclo</div></div><div class="card kpi"><div class="label">Custo de oportunidade do capital</div><div class="value">${fmtClass(opportunity)}</div><div class="sub">Taxa informada aplicada ao capital inicial por ${c.days} dias</div></div><div class="card kpi"><div class="label">Resultado operacional após custo de oportunidade</div><div class="value">${fmtClass(c.gross-opportunity)}</div><div class="sub">Indicador usado somente nesta comparação</div></div><div class="card kpi"><div class="label">Diferença pecuária − renda fixa</div><div class="value">${fmtClass(cattleTotal-rf)}</div><div class="sub">Comparação nominal pelo valor futuro da renda fixa</div></div><div class="card kpi"><div class="label">Taxa de referência da renda fixa</div><div class="value">${pctClass(rfRate/100)}</div><div class="sub">Editável nas premissas</div></div></div><div class="note">A comparação usa apenas o capital inicial e não incorpora aportes adicionais durante o ciclo. O custo de oportunidade é calculado e apresentado apenas aqui; a diferença pecuária − renda fixa compara o resultado operacional pecuário ao valor futuro do capital aplicado à taxa de renda fixa.</div>`;
  const items=[['Compra',c.purchase],['Aluguel',c.q*val('aluguel')],['Proteinado',c.q*val('proteinado')],['Vacinas/medicamentos',c.q*val('vacinas')],['Mão de obra',c.q*val('maoObra')],['Frete/comercialização',c.q*val('frete')],['Outros',c.q*val('outros')],['Combustível',c.fuel],['Tributos',c.tax]];
  const max=Math.max(...items.map(i=>Math.max(0,i[1])),1);document.getElementById('costs').innerHTML=items.map(i=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span>${i[0]}</span><b>${fmtClass(i[1])}</b></div><div class="bar"><span style="width:${Math.max(0,i[1])/max*100}%"></span></div></div>`).join('');
  const weightGain=val('pesoFinal')-val('pesoInicial'), gmdReference=val('gmdMeta'), gmdGap=c.gmd-gmdReference;
@@ -383,14 +387,12 @@ function buildDREData(c){
   const comercializacao=last?q*val('frete'):0;
   const outros=q*val('outros')*days/c.days;
   const combustivel=val('combustivel')*days/30;
-  const oportunidade=c.opp*days/c.days;
   const receitaLiquida=receita-simples-fundeinfra;
   const custosOperacionais=compra+pasto+alimentacao+sanidade+maoObra+comercializacao+outros+combustivel;
   const resultadoOperacional=receitaLiquida-custosOperacionais;
-  const resultadoEconomico=resultadoOperacional-oportunidade;
-  return {label,days,receita,simples,fundeinfra,receitaLiquida,compra,pasto,alimentacao,sanidade,maoObra,comercializacao,outros,combustivel,custosOperacionais,resultadoOperacional,oportunidade,resultadoEconomico};
+  return {label,days,receita,simples,fundeinfra,receitaLiquida,compra,pasto,alimentacao,sanidade,maoObra,comercializacao,outros,combustivel,custosOperacionais,resultadoOperacional};
  });
- const keys=['receita','simples','fundeinfra','receitaLiquida','compra','pasto','alimentacao','sanidade','maoObra','comercializacao','outros','combustivel','custosOperacionais','resultadoOperacional','oportunidade','resultadoEconomico'];
+ const keys=['receita','simples','fundeinfra','receitaLiquida','compra','pasto','alimentacao','sanidade','maoObra','comercializacao','outros','combustivel','custosOperacionais','resultadoOperacional'];
  const total={}; keys.forEach(k=>total[k]=data.reduce((a,m)=>a+(m[k]||0),0));
  // Reconciliation values are used for visible validation and export QA.
  const checks={
@@ -398,10 +400,8 @@ function buildDREData(c){
   tributos:Math.abs(total.simples+total.fundeinfra-c.tax)<0.01,
   custos:Math.abs(total.custosOperacionais-(c.purchase+c.operatingCosts))<0.01,
   resultado:Math.abs(total.resultadoOperacional-c.gross)<0.01,
-  oportunidade:Math.abs(total.oportunidade-c.opp)<0.01,
-  resultadoEconomico:Math.abs(total.resultadoEconomico-c.net)<0.01,
   totalInvestido:Math.abs(c.totalInvested-(c.purchase+c.operatingCosts))<0.01,
-  resultadoPrincipal:Math.abs(c.net-(c.netRevenue-c.purchase-c.operatingCosts-c.opp))<0.01
+  resultadoPrincipal:Math.abs(c.gross-(c.netRevenue-c.purchase-c.operatingCosts))<0.01
  };
  return {labels,data,total,checks};
 }
@@ -420,9 +420,7 @@ function renderDRE(c){
   ['(-) Frete e comercialização','comercializacao','normal',-1],
   ['(-) Outros custos por animal','outros','normal',-1],
   ['(-) Combustível','combustivel','normal',-1],
-  ['(=) RESULTADO OPERACIONAL','resultadoOperacional','subtotal'],
-  ['(-) Custo de oportunidade do capital','oportunidade','normal',-1],
-  ['(=) RESULTADO ECONÔMICO ESTIMADO','resultadoEconomico','total']
+  ['(=) RESULTADO OPERACIONAL','resultadoOperacional','total']
  ];
  const header='<thead><tr><th>Descrição</th>'+labels.map(x=>`<th class="num">${x}</th>`).join('')+'<th class="num">Total do período</th></tr></thead>';
  const body=rows.map(([label,key,kind,sign=1])=>{
@@ -433,9 +431,9 @@ function renderDRE(c){
  const margem=total.receitaLiquida?total.resultadoOperacional/total.receitaLiquida:0;
  document.getElementById('dreKpis').innerHTML=[
   ['Receita líquida',fmtClass(total.receitaLiquida),'Total do ciclo'],
-  ['Resultado operacional',fmtClass(total.resultadoOperacional),'Antes do custo de oportunidade'],
+  ['Resultado operacional',fmtClass(total.resultadoOperacional),'Após tributos e custos'],
   ['Margem operacional',pctClass(margem),'Resultado operacional ÷ receita líquida'],
-  ['Resultado econômico',fmtClass(total.resultadoEconomico),'Após custo de oportunidade']
+  ['Desembolso total estimado',fmtClass(total.custosOperacionais),'Aquisição + custos operacionais']
  ].map(a=>`<div class="card kpi"><div class="label">${a[0]}</div><div class="value">${a[1]}</div><div class="sub">${a[2]}</div></div>`).join('');
  const desembolso=c.totalInvested;
  document.getElementById('funding').innerHTML=`<p>Necessidade total de recursos estimada para o ciclo: <b>${fmtClass(desembolso)}</b>.</p><p>Capital inicial informado: <b>${fmtClass(val('capital'))}</b>.</p><p>Complemento de capital estimado: <b>${fmtClass(Math.max(0,desembolso-val('capital')))}</b>.</p><div class="note">Reconciliação DRE: ${Object.values(checks).every(Boolean)?'todos os totalizadores conciliados com o cálculo principal.':'atenção: foi identificada diferença entre totalizadores.'} O CMV é reconhecido na venda; o custo de aquisição é desembolsado no início. A necessidade é total e simplificada, não representa o pico de capital de giro.</div>`;
@@ -458,11 +456,11 @@ function renderScenarios(){
    outros:val('outros')*costFactor,
    combustivel:val('combustivel')*costFactor
   });
-  return [s[0],sc.saleHead,sc.revenue,sc.operatingCosts,sc.tax,sc.gross,sc.net,sc.gmd*(1+s[3]/100)];
+  return [s[0],sc.saleHead,sc.revenue,sc.operatingCosts,sc.tax,sc.gross,sc.gmd*(1+s[3]/100)];
  });
- document.getElementById('scenarioTable').innerHTML='<thead><tr><th>Cenário</th><th class="num">Venda/cabeça</th><th class="num">Receita bruta</th><th class="num">Custos operacionais</th><th class="num">Tributos</th><th class="num">Resultado operacional</th><th class="num">Resultado econômico</th><th class="num">GMD estimado kg/dia</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${r[0]}</td>${r.slice(1,7).map(v=>`<td class="num">${fmtClass(v)}</td>`).join('')}<td class="num">${valueClass(r[7],num,' kg/dia')}</td></tr>`).join('')+'</tbody>';
+ document.getElementById('scenarioTable').innerHTML='<thead><tr><th>Cenário</th><th class="num">Venda/cabeça</th><th class="num">Receita bruta</th><th class="num">Custos operacionais</th><th class="num">Tributos</th><th class="num">Resultado operacional</th><th class="num">GMD estimado kg/dia</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${r[0]}</td>${r.slice(1,6).map(v=>`<td class="num">${fmtClass(v)}</td>`).join('')}<td class="num">${valueClass(r[6],num,' kg/dia')}</td></tr>`).join('')+'</tbody>';
  const base=rows[1], main=calc();
- const baseMatches=Math.abs(base[5]-main.gross)<0.01&&Math.abs(base[6]-main.net)<0.01;
+ const baseMatches=Math.abs(base[5]-main.gross)<0.01;
  const note=document.getElementById('scenarioNote');
  note.textContent=`A variação de custo incide sobre os custos operacionais e não altera o custo de aquisição. Cenário-base ${baseMatches?'confere com o cálculo principal':'apresenta diferença em relação ao cálculo principal'}. A variação de GMD altera apenas o indicador zootécnico: para afetar a receita, o modelo teria de calcular a venda por kg ou arroba.`;
  document.getElementById('scenarioFields').innerHTML=fields.filter(f=>f[0].startsWith('ot')||f[0].startsWith('pes')).map(([id,label])=>`<div class="field"><label>${label}</label><input type="number" step=".01" min="-100" value="${val(id)}" onchange="p['${id}']=Number(this.value);save();render()"></div>`).join('');
@@ -510,13 +508,31 @@ async function exportExcel(){
    ['Receita líquida',c.netRevenue],['Custo de aquisição (CMV)',c.purchase],
    ['Custos operacionais sem aquisição',c.operatingCosts],
    ['Desembolso total estimado',c.purchase+c.operatingCosts],
-   ['Resultado operacional',c.gross],['Custo de oportunidade',c.opp],
-   ['Resultado econômico',c.net],['ROI operacional',c.roi],
+   ['Resultado operacional',c.gross],['ROI operacional',c.roi],
    ['GMD necessário (kg/dia)',c.gmd]
   ];
   const resultSheet=XLSX.utils.aoa_to_sheet(resultRows);
   resultSheet['!cols']=[{wch:44},{wch:20}];
   XLSX.utils.book_append_sheet(wb,resultSheet,'Resultados');
+
+  const rfRate=Math.max(-100,val('taxaRF'));
+  const rfValue=val('capital')*Math.pow(1+rfRate/100,c.days/365);
+  const cattleValue=val('capital')+c.gross;
+  const opportunity=calcOpportunity(val('capital'),val('custoOportunidade'),c.days);
+  const comparisonRows=[
+   ['Indicador','Valor'],
+   ['Prazo do ciclo (dias)',c.days],
+   ['Valor futuro da renda fixa',rfValue],
+   ['Capital + resultado operacional pecuário',cattleValue],
+   ['Custo de oportunidade do capital',opportunity],
+   ['Resultado operacional após custo de oportunidade',c.gross-opportunity],
+   ['Diferença pecuária − renda fixa',cattleValue-rfValue],
+   ['Taxa efetiva anual da renda fixa (%)',rfRate],
+   ['Taxa anual de custo de oportunidade (%)',val('custoOportunidade')]
+  ];
+  const comparisonSheet=XLSX.utils.aoa_to_sheet(comparisonRows);
+  comparisonSheet['!cols']=[{wch:56},{wch:22}];
+  XLSX.utils.book_append_sheet(wb,comparisonSheet,'Comparação');
 
   const dre=buildDREData(c);
   const dreRows=[
@@ -534,9 +550,7 @@ async function exportExcel(){
     ['(-) Frete e comercialização','comercializacao',-1],
     ['(-) Outros custos por animal','outros',-1],
     ['(-) Combustível','combustivel',-1],
-    ['(=) RESULTADO OPERACIONAL','resultadoOperacional',1],
-    ['(-) Custo de oportunidade do capital','oportunidade',-1],
-    ['(=) RESULTADO ECONÔMICO ESTIMADO','resultadoEconomico',1]
+    ['(=) RESULTADO OPERACIONAL','resultadoOperacional',1]
    ].map(([label,key,sign])=>[
     label,
     ...dre.data.map(m=>(m[key]||0)*sign),
