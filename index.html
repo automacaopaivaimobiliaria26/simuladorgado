@@ -534,7 +534,7 @@ async function exportExcel(){
     ['(-) Frete e comercialização','comercializacao',-1],
     ['(-) Outros custos por animal','outros',-1],
     ['(-) Combustível','combustivel',-1],
-    ['(=) RESULTADO OPERACIONAL / EBITDA GERENCIAL','resultadoOperacional',1],
+    ['(=) RESULTADO OPERACIONAL','resultadoOperacional',1],
     ['(-) Custo de oportunidade do capital','oportunidade',-1],
     ['(=) RESULTADO ECONÔMICO ESTIMADO','resultadoEconomico',1]
    ].map(([label,key,sign])=>[
@@ -567,7 +567,7 @@ async function importExcel(event){
   const imported={...p};
   for(let i=1;i<rows.length;i++){
    const id=rows[i][0],value=rows[i][2]!==undefined?rows[i][2]:rows[i][1];
-   if(id&&Object.prototype.hasOwnProperty.call(imported,id)&&value!==undefined&&value!=='')imported[id]=Number(value);
+   if(id&&Object.prototype.hasOwnProperty.call(imported,id)&&value!==undefined&&value!==''&&Number.isFinite(Number(value)))imported[id]=Number(value);
   }
   p=imported;save();renderAll();alert('Premissas importadas e cálculos atualizados.');
  }catch(e){alert('Não foi possível importar o arquivo: '+e.message)}
